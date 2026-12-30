@@ -1,3 +1,5 @@
+import logoAsset from '../assets/not-recovered-logo.png';
+
 export type EquipmentCategory =
   | 'All'
   | 'Transport'
@@ -80,7 +82,7 @@ export const SITE_CONFIG = {
     posterSrc: '/assets/media/not-recovered-poster.jpg',
     label: 'Featured Gameplay',
   },
-  logoAsset: '/assets/media/image_3397a920.png' as string | null,
+  logoAsset: logoAsset as string | null,
 };
 
 export const NAV_ITEMS = [
