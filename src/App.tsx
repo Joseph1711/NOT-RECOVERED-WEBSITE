@@ -28,6 +28,12 @@ import { LightboxModal } from './components/LightboxModal';
 import { InfoModal } from './components/InfoModal';
 import { ImagePlaceholder } from './components/ImagePlaceholder';
 import { AdminPanel } from './components/AdminPanel';
+import { isSupabaseConfigured } from './lib/supabase';
+import { fetchApprovedCommunities } from './lib/communityApi';
+import type { CommunityCategory, PublicCommunity } from './utils/communityValidation';
+import { CommunityHubSection } from './components/CommunityHubSection';
+import { CommunitySubmitModal } from './components/CommunitySubmitModal';
+import { CommunityOwnershipModal } from './components/CommunityOwnershipModal';
 import {
   DeerCrossingHorizon,
   DiscoveryToast,
@@ -66,6 +72,52 @@ export default function App() {
   const [discoveredEggs, setDiscoveredEggs] = useState<EasterEggId[]>(() => loadDiscoveredEggs());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const toastTimerRef = useRef<number | null>(null);
+
+  // Community Hub directory state (Supabase, no login required)
+  const [hubCommunities, setHubCommunities] = useState<PublicCommunity[]>([]);
+  const [hubLoading, setHubLoading] = useState(isSupabaseConfigured);
+  const [hubError, setHubError] = useState('');
+  const [hubCategory, setHubCategory] = useState<'All' | CommunityCategory>('All');
+  const [hubSearch, setHubSearch] = useState('');
+  const [submitModalOpen, setSubmitModalOpen] = useState(false);
+  const [ownershipTarget, setOwnershipTarget] = useState<PublicCommunity | null>(null);
+
+  const fetchHubCommunities = useCallback(
+    async (
+      category: 'All' | CommunityCategory = hubCategory,
+      query: string = hubSearch
+    ) => {
+      if (!isSupabaseConfigured) {
+        setHubLoading(false);
+        setHubError('');
+        setHubCommunities([]);
+        return;
+      }
+      setHubLoading(true);
+      setHubError('');
+      try {
+        const rows = await fetchApprovedCommunities({ category, query });
+        setHubCommunities(rows);
+      } catch (err) {
+        setHubError(
+          err instanceof Error
+            ? err.message
+            : 'Unable to reach the community directory right now. Please try again.'
+        );
+      } finally {
+        setHubLoading(false);
+      }
+    },
+    [hubCategory, hubSearch]
+  );
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    const timer = window.setTimeout(() => {
+      void fetchHubCommunities(hubCategory, hubSearch);
+    }, 180);
+    return () => window.clearTimeout(timer);
+  }, [hubCategory, hubSearch, fetchHubCommunities]);
 
   useEffect(() => {
     return () => {
@@ -203,6 +255,19 @@ export default function App() {
           links={communityLinks}
           approvalNotice={content.approvalNotice}
           onPendingLink={setPendingLink}
+        />
+        <CommunityHubSection
+          configured={isSupabaseConfigured}
+          communities={hubCommunities}
+          loading={hubLoading}
+          error={hubError}
+          selectedCategory={hubCategory}
+          searchQuery={hubSearch}
+          onCategoryChange={setHubCategory}
+          onSearchChange={setHubSearch}
+          onRetry={() => void fetchHubCommunities(hubCategory, hubSearch)}
+          onOpenSubmit={() => setSubmitModalOpen(true)}
+          onOpenOwnership={setOwnershipTarget}
         />
         <RidgeBeaconHorizon
           discovered={discoveredEggs.includes('beacon')}
@@ -353,6 +418,18 @@ export default function App() {
         onLock={handleLockAdmin}
         onSave={handleSaveContent}
         onReset={handleResetContent}
+      />
+
+      {/* Community Hub Modals */}
+      <CommunitySubmitModal
+        isOpen={submitModalOpen}
+        onClose={() => setSubmitModalOpen(false)}
+        onSubmitted={() => void fetchHubCommunities(hubCategory, hubSearch)}
+      />
+
+      <CommunityOwnershipModal
+        community={ownershipTarget}
+        onClose={() => setOwnershipTarget(null)}
       />
     </div>
   );

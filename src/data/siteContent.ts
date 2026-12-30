@@ -91,6 +91,7 @@ export const NAV_ITEMS = [
   { id: 'equipment', label: 'Equipment' },
   { id: 'news', label: 'News' },
   { id: 'community', label: 'Community' },
+  { id: 'community-hub', label: 'Hub' },
 ] as const;
 
 export const GALLERY_MEDIA: MediaAsset[] = [
