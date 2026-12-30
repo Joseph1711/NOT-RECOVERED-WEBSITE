@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { ChevronLeft, ChevronRight, X } from 'lucide-react';
 import type { MediaAsset } from '../data/siteContent';
+import { ImagePlaceholder } from './ImagePlaceholder';
 
 interface LightboxModalProps {
   items: MediaAsset[];
@@ -97,12 +98,22 @@ export function LightboxModal({
           <ChevronLeft className="h-5 w-5" />
         </button>
 
-        <img
-          src={current.src}
-          alt={current.alt}
-          referrerPolicy="no-referrer"
-          className="max-h-[72vh] w-auto max-w-full border border-[#F1F4F7]/12 object-contain"
-        />
+        {current.src ? (
+          <img
+            src={current.src}
+            alt={current.alt}
+            referrerPolicy="no-referrer"
+            className="max-h-[72vh] w-auto max-w-full border border-[#F1F4F7]/12 object-contain"
+          />
+        ) : (
+          <div className="w-full max-w-2xl">
+            <ImagePlaceholder
+              label={current.label}
+              sublabel="Photo coming soon"
+              aspectClass="aspect-[16/9]"
+            />
+          </div>
+        )}
 
         <button
           type="button"

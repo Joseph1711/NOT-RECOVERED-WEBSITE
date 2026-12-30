@@ -132,7 +132,7 @@ export function HeroVideoSection({
       aria-label="NOT RECOVERED featured gameplay video"
       className="relative flex min-h-[86svh] lg:min-h-[92svh] w-full flex-col justify-end overflow-hidden bg-[#0B0D10]"
     >
-      {/* Full-bleed owner-provided gameplay video first */}
+      {/* Full-bleed gameplay video hero */}
       <div
         className="absolute inset-0 will-change-transform animate-hero-fade"
         style={{ transform: `translate3d(0, ${parallaxY}px, 0) scale(1.04)` }}

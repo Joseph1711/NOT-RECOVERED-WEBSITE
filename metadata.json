@@ -1,6 +1,6 @@
 {
   "name": "NOT RECOVERED",
-  "description": "Mountain survival and rescue experience on Roblox. Preview website built around owner-supplied gameplay footage and screenshots.",
+  "description": "Official website for NOT RECOVERED, a mountain survival and rescue game on Roblox.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

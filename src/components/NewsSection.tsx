@@ -90,7 +90,7 @@ export function NewsSection({ entries, onSelectNews }: NewsSectionProps) {
                 ) : (
                   <ImagePlaceholder
                     label={entry.imageNeededLabel}
-                    sublabel="Editable dispatch banner slot"
+                    sublabel="Photo coming soon"
                     aspectClass="aspect-[16/9]"
                   />
                 )}

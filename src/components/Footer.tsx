@@ -21,8 +21,7 @@ export function Footer({ siteTitle }: { siteTitle: string }) {
               <span>{siteTitle}</span>
             </a>
             <p className="mt-3 max-w-md text-xs leading-relaxed text-[#6C7784]">
-              Preview website built strictly around owner-provided gameplay footage and screenshots.
-              Not officially authorized until approved by the development team.
+              Official website for NOT RECOVERED, a mountain survival and rescue game on Roblox.
             </p>
           </div>
 
@@ -40,8 +39,8 @@ export function Footer({ siteTitle }: { siteTitle: string }) {
         </div>
 
         <div className="mt-10 flex flex-col gap-2 border-t border-[#F1F4F7]/8 pt-6 text-xs text-[#6C7784] sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} {siteTitle}. All placeholder copy editable.</p>
-          <p>Cloudflare Pages ready · Owner-provided assets only</p>
+          <p>© {new Date().getFullYear()} {siteTitle}. All rights reserved.</p>
+          <p>Mountain Survival &amp; Rescue on Roblox</p>
         </div>
       </div>
     </footer>

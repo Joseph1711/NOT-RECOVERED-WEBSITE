@@ -50,11 +50,11 @@ export function EquipmentSection({ items, onSelectEquipment }: EquipmentSectionP
               id="equipment-heading"
               className="font-display text-4xl font-bold tracking-[0.02em] text-[#F1F4F7] sm:text-5xl text-balance"
             >
-              Editable Gear &amp; Vehicle Slots
+              Gear &amp; Vehicles
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#9AA5B1] sm:text-base">
-              Names, prices, and official descriptions are intentionally left as placeholders until
-              confirmed by the development team.
+              Explore the vehicles, recon tech, outerwear, and rescue tools built for mountain
+              operations in NOT RECOVERED.
             </p>
           </div>
 
@@ -71,7 +71,7 @@ export function EquipmentSection({ items, onSelectEquipment }: EquipmentSectionP
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search slots or categories..."
+              placeholder="Search gear or categories..."
               className="h-11 w-full border border-[#F1F4F7]/14 bg-[#14181F] pl-10 pr-9 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] transition-colors focus:border-[#E8561A] focus:outline-none"
             />
             {searchQuery && (
@@ -119,14 +119,14 @@ export function EquipmentSection({ items, onSelectEquipment }: EquipmentSectionP
           </div>
 
           <p className="font-mono text-xs text-[#9AA5B1] tabular-nums shrink-0">
-            Showing {filteredItems.length} of {items.length} slots
+            Showing {filteredItems.length} of {items.length} items
           </p>
         </div>
 
         {/* Catalog grid or empty state */}
         {filteredItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center border border-dashed border-[#F1F4F7]/18 bg-[#12161C] px-6 py-16 text-center">
-            <p className="font-display text-2xl font-bold text-[#F1F4F7]">No matching slots found</p>
+            <p className="font-display text-2xl font-bold text-[#F1F4F7]">No matching items found</p>
             <p className="mt-2 max-w-md text-sm text-[#9AA5B1]">
               Try selecting a different category or clearing your search query.
             </p>
@@ -159,7 +159,7 @@ export function EquipmentSection({ items, onSelectEquipment }: EquipmentSectionP
                   ) : (
                     <ImagePlaceholder
                       label={item.imageNote}
-                      sublabel="No official image supplied yet"
+                      sublabel="Photo coming soon"
                       aspectClass="aspect-[4/3]"
                     />
                   )}

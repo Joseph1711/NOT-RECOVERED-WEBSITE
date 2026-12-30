@@ -15,7 +15,6 @@ export interface MediaAsset {
   label: string;
   caption: string;
   aspectClass: string;
-  /** Used in asymmetric gallery layout */
   spanClass: string;
   isFeatured?: boolean;
 }
@@ -24,7 +23,7 @@ export interface PillarItem {
   number: string;
   title: string;
   description: string;
-  placeholderNote: string;
+  captionNote: string;
   imageSrc: string;
   imageAlt: string;
   imageLabel: string;
@@ -62,32 +61,26 @@ export interface CommunityLink {
   subtitle: string;
   description: string;
   buttonLabel: string;
-  /** Keep null until the official link is provided by the development team */
   url: string | null;
   configHint: string;
 }
 
-/**
- * Editable central configuration for NOT RECOVERED.
- * Update official URLs, copy, equipment items, and announcements here
- * once approved by the development team.
- */
 export const SITE_CONFIG = {
   title: 'NOT RECOVERED',
-  subtitle: 'Mountain Survival & Rescue on Roblox',
+  subtitle: 'Official Website · Roblox',
   tagline:
-    'A preview website showcasing owner-provided gameplay footage and screenshots from NOT RECOVERED. Official copy, specifications, and launch links will be finalized once approved by the development team.',
+    'A mountain survival and rescue experience on Roblox. Push through heavy rain, dense fog, and freezing ridges to locate the missing and extract them safely.',
   approvalNotice:
-    'Preview Website — Pending official authorization from the NOT RECOVERED development team.',
+    'Official NOT RECOVERED community hub. Follow Roblox and Discord for the latest dispatches and updates.',
   robloxUrl: 'https://www.roblox.com/es/games/75131840021049/NOT-RECOVERED' as string | null,
   discordUrl: 'https://discord.com/invite/kYCAubytpy' as string | null,
   heroVideo: {
-    mp4Src: '/assets/aistudio/not-recovered-trailer.mp4',
-    movFallbackSrc: '/assets/aistudio/ScreenRecording_12-30-2026_15-41-59_1_1721baf7.mov',
-    posterSrc: '/assets/aistudio/not-recovered-poster.jpg',
-    label: 'Owner-Supplied Gameplay Footage',
+    mp4Src: '/assets/media/not-recovered-trailer.mp4',
+    movFallbackSrc: '/assets/media/ScreenRecording_12-30-2026_15-41-59_1_1721baf7.mov',
+    posterSrc: '/assets/media/not-recovered-poster.jpg',
+    label: 'Featured Gameplay',
   },
-  logoAsset: '/assets/aistudio/image_3397a920.png' as string | null,
+  logoAsset: '/assets/media/image_3397a920.png' as string | null,
 };
 
 export const NAV_ITEMS = [
@@ -98,82 +91,78 @@ export const NAV_ITEMS = [
   { id: 'community', label: 'Community' },
 ] as const;
 
-/**
- * All 8 screenshots supplied directly by the project owner.
- * No external, stock, or AI-generated imagery is used anywhere.
- */
 export const GALLERY_MEDIA: MediaAsset[] = [
   {
     id: 'hangar-squad',
-    src: '/assets/aistudio/image_159ad461.png',
+    src: '/assets/media/image_159ad461.png',
     alt: 'Rescue team lined up inside the hangar in front of the NR-04 Mountain Rescue helicopter',
     label: 'Hangar & Helicopter NR-04',
-    caption: 'Team formation inside the mountain rescue hangar in front of NR-04. (Uploaded screenshot)',
+    caption: 'Team formation inside the mountain rescue hangar in front of NR-04.',
     aspectClass: 'aspect-[2/1]',
     spanClass: 'md:col-span-2',
     isFeatured: true,
   },
   {
     id: 'campfire-station',
-    src: '/assets/aistudio/image_cf958711.png',
+    src: '/assets/media/image_cf958711.png',
     alt: 'Six rescuers gathered around a campfire in the snow outside the glass-fronted rescue station',
     label: 'Campfire Outside Station',
-    caption: 'Rescuers warming up around an open fire outside the illuminated station hangar. (Uploaded screenshot)',
+    caption: 'Rescuers warming up around an open fire outside the illuminated station hangar.',
     aspectClass: 'aspect-[16/9]',
     spanClass: 'md:col-span-1',
     isFeatured: true,
   },
   {
     id: 'storm-atv',
-    src: '/assets/aistudio/image_8eb989a9.png',
+    src: '/assets/media/image_8eb989a9.png',
     alt: 'Rescuer in rain gear riding a green all-terrain vehicle with fuel canisters during a forest storm',
     label: 'Storm Trail Traversal',
-    caption: 'All-terrain vehicle navigating a forested trail during heavy rain and lightning. (Uploaded screenshot)',
+    caption: 'All-terrain vehicle navigating a forested trail during heavy rain and lightning.',
     aspectClass: 'aspect-[3/2]',
     spanClass: 'md:col-span-1',
   },
   {
     id: 'drone-rain',
-    src: '/assets/aistudio/image_9ef5cb5d.png',
+    src: '/assets/media/image_9ef5cb5d.png',
     alt: 'Rescuer wearing a rain poncho and carrying a chainsaw while operating a drone beside a red ATV',
     label: 'Field Drone & Rain Gear',
-    caption: 'Operating a drone in heavy rainfall beside an ATV equipped with fuel and chainsaw pack. (Uploaded screenshot)',
+    caption: 'Operating a drone in heavy rainfall beside an ATV equipped with fuel and chainsaw pack.',
     aspectClass: 'aspect-[4/3]',
     spanClass: 'md:col-span-1',
   },
   {
     id: 'drone-fog',
-    src: '/assets/aistudio/image_a08cefd9.png',
+    src: '/assets/media/image_a08cefd9.png',
     alt: 'Rescuer in red cold-weather gear piloting a searchlight drone through dense fog and pine trees',
     label: 'Fog Searchlight Drone',
-    caption: 'Searchlight-equipped drone illuminating dense mountain fog between pine trunks. (Uploaded screenshot)',
+    caption: 'Searchlight-equipped drone illuminating dense mountain fog between pine trunks.',
     aspectClass: 'aspect-[4/3]',
     spanClass: 'md:col-span-1',
   },
   {
     id: 'snow-stretcher',
-    src: '/assets/aistudio/image_d4d9cda1.png',
+    src: '/assets/media/image_d4d9cda1.png',
     alt: 'Two rescuers carrying a stretcher loaded with gear beside a rescue utility vehicle in falling snow',
     label: 'Snow Evacuation Transport',
-    caption: 'Rescuers preparing transport gear alongside the utility bed of a rescue vehicle in snowfall. (Uploaded screenshot)',
+    caption: 'Rescuers preparing transport gear alongside the utility bed of a rescue vehicle in snowfall.',
     aspectClass: 'aspect-[16/9]',
     spanClass: 'md:col-span-1',
   },
   {
     id: 'forest-squad',
-    src: '/assets/aistudio/image_108c07dc.png',
+    src: '/assets/media/image_108c07dc.png',
     alt: 'Rescue squad posed in a misty mountain clearing surrounded by evergreen pines and fallen logs',
     label: 'Mountain Forest Clearing',
-    caption: 'Rescue squad standing in a misty evergreen clearing with ferns and downed timber. (Uploaded screenshot)',
+    caption: 'Rescue squad gathered in a misty evergreen clearing surrounded by ferns and fallen timber.',
     aspectClass: 'aspect-[16/9]',
     spanClass: 'md:col-span-1',
   },
   {
     id: 'river-wildlife',
-    src: '/assets/aistudio/image_9c38dff9.png',
+    src: '/assets/media/image_9c38dff9.png',
     alt: 'Misty mountain river flanked by mossy pine trunks, ferns, and deer standing along the bank',
     label: 'Alpine River & Wildlife',
-    caption: 'Misty river corridor bordered by ferns, evergreen trees, and deer along the shore. (Uploaded screenshot)',
+    caption: 'Misty river corridor bordered by ferns, evergreen trees, and deer along the shore.',
     aspectClass: 'aspect-[16/9]',
     spanClass: 'md:col-span-1',
   },
@@ -184,41 +173,41 @@ export const ABOUT_PILLARS: PillarItem[] = [
     number: '01',
     title: 'Wilderness Survival',
     description:
-      'Editable overview slot for survival systems such as weather exposure, shelter, warmth, and resource management. Final mechanics copy will be supplied by the development team.',
-    placeholderNote: 'Official mechanics description pending team approval.',
-    imageSrc: '/assets/aistudio/image_cf958711.png',
+      'Face shifting storms, cold exposure, and harsh alpine conditions. Regroup around fire and shelter outside base station before heading back into the dark.',
+    captionNote: 'Cold weather & shelter operations',
+    imageSrc: '/assets/media/image_cf958711.png',
     imageAlt: 'Rescuers gathered around a campfire outside the station in snow',
-    imageLabel: 'Uploaded media reference — Campfire shelter scene',
+    imageLabel: 'Campfire shelter outside the main rescue station',
   },
   {
     number: '02',
     title: 'Search & Rescue',
     description:
-      'Editable overview slot for search operations, clue tracking, cliff rope work, and helicopter extraction. Details here reflect only placeholders until official documentation is provided.',
-    placeholderNote: 'Official rescue loop description pending team approval.',
-    imageSrc: '/assets/aistudio/image_a08cefd9.png',
+      'Track clues along mountain trails, descend sheer cliffs on rope lines, deploy searchlight drones through fog, and evacuate patients under difficult visibility.',
+    captionNote: 'Aerial recon, cliff rope work & extraction',
+    imageSrc: '/assets/media/image_a08cefd9.png',
     imageAlt: 'Rescuer operating a searchlight drone through dense fog',
-    imageLabel: 'Uploaded media reference — Drone search in fog',
+    imageLabel: 'Searchlight drone operating through dense mountain fog',
   },
   {
     number: '03',
     title: 'Mountain Environments',
     description:
-      'Editable overview slot for playable zones, weather states, forest trails, rivers, and alpine terrain. Replace this paragraph once official map names and region descriptions are ready.',
-    placeholderNote: 'Official region names & details pending team approval.',
-    imageSrc: '/assets/aistudio/image_9c38dff9.png',
+      'Explore dense evergreen forests, muddy storm tracks, quiet river corridors, wildlife habitats, and snow-covered ridges that change feel with every shift in weather.',
+    captionNote: 'Forest trails, rivers & alpine terrain',
+    imageSrc: '/assets/media/image_9c38dff9.png',
     imageAlt: 'Misty pine forest beside a mountain river with deer',
-    imageLabel: 'Uploaded media reference — Forest & river terrain',
+    imageLabel: 'Misty river valley with wildlife along the shore',
   },
   {
     number: '04',
     title: 'Team Coordination',
     description:
-      'Editable overview slot for squad roles, shared equipment, communication, and base operations at the hangar. Add verified co-op details once approved.',
-    placeholderNote: 'Official squad & role specs pending team approval.',
-    imageSrc: '/assets/aistudio/image_159ad461.png',
+      'Stage operations from the rescue hangar, equip your squad with vehicles and specialized tools, and coordinate extractions together with NR-04 overhead.',
+    captionNote: 'Squad staging & hangar operations',
+    imageSrc: '/assets/media/image_159ad461.png',
     imageAlt: 'Rescue squad lined up inside the hangar beside NR-04 helicopter',
-    imageLabel: 'Uploaded media reference — Station hangar & NR-04',
+    imageLabel: 'Station hangar staging with helicopter NR-04',
   },
 ];
 
@@ -231,209 +220,199 @@ export const EQUIPMENT_CATEGORIES: EquipmentCategory[] = [
   'Field Tools',
 ];
 
-/**
- * Editable equipment catalog placeholders.
- * No official item names, prices, or gameplay stats are invented.
- */
 export const EQUIPMENT_ITEMS: EquipmentItem[] = [
   {
     id: 'eq-01',
-    slotCode: 'CAT-01',
-    title: 'Equipment Slot 01 — Official Name Pending',
+    slotCode: 'EQ-01',
+    title: 'NR-04 Rescue Helicopter',
     category: 'Transport',
-    priceLabel: 'Price: TBD',
-    statusLabel: 'Visual Reference Uploaded',
+    priceLabel: 'In-Game Asset',
+    statusLabel: 'Active',
     description:
-      'Placeholder entry for an air rescue vehicle seen in the uploaded hangar screenshot (tail marking NR-04). Replace with official name, unlock requirement, and in-game description.',
+      'High-visibility mountain rescue helicopter stationed in the main hangar for rapid aerial deployment and emergency extractions.',
     details: [
-      'Official item name: Pending',
-      'Cost / unlock requirement: TBD',
-      'Capacity & handling notes: Pending developer confirmation',
+      'Category: Air Transport',
+      'Role: Rapid insertion & patient evacuation',
+      'Detailed specs: Coming soon',
     ],
-    imageSrc: '/assets/aistudio/image_159ad461.png',
+    imageSrc: '/assets/media/image_159ad461.png',
     imageAlt: 'NR-04 helicopter inside the mountain rescue hangar',
-    imageNote: 'Uploaded screenshot reference — supply dedicated item render if preferred.',
+    imageNote: 'Hangar view — NR-04 air rescue unit',
   },
   {
     id: 'eq-02',
-    slotCode: 'CAT-02',
-    title: 'Equipment Slot 02 — Official Name Pending',
+    slotCode: 'EQ-02',
+    title: 'All-Terrain Rescue Vehicle',
     category: 'Transport',
-    priceLabel: 'Price: TBD',
-    statusLabel: 'Visual Reference Uploaded',
+    priceLabel: 'In-Game Asset',
+    statusLabel: 'Active',
     description:
-      'Placeholder entry for the all-terrain rescue vehicle carrying fuel canisters in the uploaded storm screenshot. Official specs and pricing are not yet provided.',
+      'Utility ATV equipped for rough forest trails, heavy rainfall, and carrying spare fuel canisters into remote sectors.',
     details: [
-      'Official item name: Pending',
-      'Cost / unlock requirement: TBD',
-      'Fuel & terrain specs: Pending developer confirmation',
+      'Category: Ground Transport',
+      'Role: Off-road trail traversal & cargo haul',
+      'Detailed specs: Coming soon',
     ],
-    imageSrc: '/assets/aistudio/image_8eb989a9.png',
+    imageSrc: '/assets/media/image_8eb989a9.png',
     imageAlt: 'Rescuer riding a green ATV with fuel canisters in heavy rain',
-    imageNote: 'Uploaded screenshot reference — replace with clean studio/in-game card image when ready.',
+    imageNote: 'Field deployment in heavy storm conditions',
   },
   {
     id: 'eq-03',
-    slotCode: 'CAT-03',
-    title: 'Equipment Slot 03 — Official Name Pending',
+    slotCode: 'EQ-03',
+    title: 'Searchlight Recon Drone',
     category: 'Search & Recon',
-    priceLabel: 'Price: TBD',
-    statusLabel: 'Visual Reference Uploaded',
+    priceLabel: 'In-Game Asset',
+    statusLabel: 'Active',
     description:
-      'Placeholder entry for the searchlight drone visible in the uploaded fog and rain screenshots. Replace with official designation, controls, and cost once confirmed.',
+      'Portable aerial drone fitted with a directional searchlight to scan heavy fog, dense forest canopy, and steep valleys.',
     details: [
-      'Official item name: Pending',
-      'Cost / unlock requirement: TBD',
-      'Battery & lighting specs: Pending developer confirmation',
+      'Category: Search & Recon',
+      'Role: Low-visibility sweeping & scouting',
+      'Detailed specs: Coming soon',
     ],
-    imageSrc: '/assets/aistudio/image_a08cefd9.png',
+    imageSrc: '/assets/media/image_a08cefd9.png',
     imageAlt: 'Searchlight drone hovering beside a rescuer in fog',
-    imageNote: 'Uploaded screenshot reference — supply isolated asset render when available.',
+    imageNote: 'Low-visibility searchlight flight in fog',
   },
   {
     id: 'eq-04',
-    slotCode: 'CAT-04',
-    title: 'Equipment Slot 04 — Official Name Pending',
+    slotCode: 'EQ-04',
+    title: 'Evacuation Stretcher & Rig',
     category: 'Rescue Gear',
-    priceLabel: 'Price: TBD',
-    statusLabel: 'Visual Reference Uploaded',
+    priceLabel: 'In-Game Asset',
+    statusLabel: 'Active',
     description:
-      'Placeholder entry for the stretcher transport equipment visible in the uploaded snowstorm screenshot. Official usage notes and cost will be added once supplied.',
+      'Transport stretcher built for carrying equipment and injured hikers across snowbound terrain to waiting rescue vehicles.',
     details: [
-      'Official item name: Pending',
-      'Cost / unlock requirement: TBD',
-      'Transport mechanics: Pending developer confirmation',
+      'Category: Rescue Gear',
+      'Role: Ground extraction & transport',
+      'Detailed specs: Coming soon',
     ],
-    imageSrc: '/assets/aistudio/image_d4d9cda1.png',
+    imageSrc: '/assets/media/image_d4d9cda1.png',
     imageAlt: 'Two rescuers handling a stretcher beside a utility vehicle in snow',
-    imageNote: 'Uploaded screenshot reference — dedicated asset image needed.',
+    imageNote: 'Two-person transport beside rescue utility bed',
   },
   {
     id: 'eq-05',
-    slotCode: 'CAT-05',
-    title: 'Equipment Slot 05 — Official Name Pending',
+    slotCode: 'EQ-05',
+    title: 'Field Clearing Tools',
     category: 'Field Tools',
-    priceLabel: 'Price: TBD',
-    statusLabel: 'Visual Reference Uploaded',
+    priceLabel: 'In-Game Asset',
+    statusLabel: 'Active',
     description:
-      'Placeholder entry for portable field tools (such as the chainsaw visible on the rescuer pack in the uploaded rain screenshot). Official tool list and prices remain pending.',
+      'Pack-mounted clearing equipment including chainsaws for handling fallen timber and obstructed mountain routes during storms.',
     details: [
-      'Official item name: Pending',
-      'Cost / unlock requirement: TBD',
-      'Durability & usage notes: Pending developer confirmation',
+      'Category: Field Tools',
+      'Role: Trail clearing & hazard removal',
+      'Detailed specs: Coming soon',
     ],
-    imageSrc: '/assets/aistudio/image_9ef5cb5d.png',
+    imageSrc: '/assets/media/image_9ef5cb5d.png',
     imageAlt: 'Rescuer carrying a chainsaw pack while operating a drone in rain',
-    imageNote: 'Uploaded screenshot reference — supply individual tool icon or screenshot.',
+    imageNote: 'Pack-mounted field tool during rainstorm',
   },
   {
     id: 'eq-06',
-    slotCode: 'CAT-06',
-    title: 'Equipment Slot 06 — Official Name Pending',
+    slotCode: 'EQ-06',
+    title: 'Cold-Weather Outerwear',
     category: 'Cold Weather',
-    priceLabel: 'Price: TBD',
-    statusLabel: 'Image Needed',
+    priceLabel: 'TBA',
+    statusLabel: 'Image Coming Soon',
     description:
-      'Editable placeholder slot for cold-weather apparel, protective layers, or survival outerwear. Add the official name, protection details, and image asset here.',
+      'Insulated mountain jackets, rain layers, and protective gear designed for extended operations in rain and snow.',
     details: [
-      'Official item name: Pending',
-      'Cost / unlock requirement: TBD',
-      'Weather protection details: Pending developer confirmation',
+      'Category: Cold Weather',
+      'Role: Exposure protection',
+      'Detailed specs: Coming soon',
     ],
     imageSrc: null,
-    imageAlt: 'Placeholder slot awaiting cold-weather gear image',
-    imageNote: 'Image needed: Cold-weather gear screenshot (4:3 recommended)',
+    imageAlt: 'Cold-weather gear image coming soon',
+    imageNote: 'Cold-weather outerwear',
   },
   {
     id: 'eq-07',
-    slotCode: 'CAT-07',
-    title: 'Equipment Slot 07 — Official Name Pending',
+    slotCode: 'EQ-07',
+    title: 'Cliff Rope & Anchor Kit',
     category: 'Rescue Gear',
-    priceLabel: 'Price: TBD',
-    statusLabel: 'Image Needed',
+    priceLabel: 'TBA',
+    statusLabel: 'Image Coming Soon',
     description:
-      'Editable placeholder slot for rope, harness, or climbing rescue equipment. No specifications or pricing have been invented.',
+      'Climbing lines and anchor equipment for rappelling down vertical mountain faces during cliff rescue operations.',
     details: [
-      'Official item name: Pending',
-      'Cost / unlock requirement: TBD',
-      'Rope & anchor mechanics: Pending developer confirmation',
+      'Category: Rescue Gear',
+      'Role: Cliff descent & recovery',
+      'Detailed specs: Coming soon',
     ],
     imageSrc: null,
-    imageAlt: 'Placeholder slot awaiting rope and climbing gear image',
-    imageNote: 'Image needed: Climbing / rope rescue gear screenshot (4:3 recommended)',
+    imageAlt: 'Cliff rescue rope gear image coming soon',
+    imageNote: 'Cliff rope & anchor gear',
   },
   {
     id: 'eq-08',
-    slotCode: 'CAT-08',
-    title: 'Equipment Slot 08 — Official Name Pending',
+    slotCode: 'EQ-08',
+    title: 'Emergency Shelter Kit',
     category: 'Cold Weather',
-    priceLabel: 'Price: TBD',
-    statusLabel: 'Image Needed',
+    priceLabel: 'TBA',
+    statusLabel: 'Image Coming Soon',
     description:
-      'Editable placeholder slot for shelter, heating, or emergency survival kit items. Supply approved copy and artwork to publish.',
+      'Portable survival essentials and warming supplies deployed when weather forces teams to hold position on the mountain.',
     details: [
-      'Official item name: Pending',
-      'Cost / unlock requirement: TBD',
-      'Warmth & shelter specs: Pending developer confirmation',
+      'Category: Cold Weather',
+      'Role: Field shelter & survival',
+      'Detailed specs: Coming soon',
     ],
     imageSrc: null,
-    imageAlt: 'Placeholder slot awaiting shelter or survival kit image',
-    imageNote: 'Image needed: Shelter / survival kit screenshot (4:3 recommended)',
+    imageAlt: 'Emergency shelter kit image coming soon',
+    imageNote: 'Emergency shelter kit',
   },
 ];
 
 export const NEWS_CATEGORIES: NewsCategory[] = ['All', 'Announcements', 'Updates', 'Events'];
 
-/**
- * Editable news & updates placeholders.
- * No official announcements, patch versions, or dates are invented.
- */
 export const NEWS_ENTRIES: NewsEntry[] = [
   {
     id: 'news-01',
-    title: 'Update Entry Placeholder — Official Title Pending',
+    title: 'Cliff Rescue & Shelter Mechanics Highlight',
     category: 'Updates',
-    dateLabel: 'Date: TBD',
+    dateLabel: 'Featured',
     summary:
-      'Editable space for official update notes. The owner-supplied gameplay video displayed at the top of this site highlights cliff rescue and shelter mechanics.',
+      'Latest gameplay footage highlights cliff rope rescues, tree-anchored descents, clue tracking, and updated shelter mechanics.',
     body: [
-      'This entry is an editable placeholder designed to hold an approved update announcement from the NOT RECOVERED development team.',
-      'Replace the title, publication date, summary, and full patch notes inside src/data/siteContent.ts once finalized.',
-      'Media reference note: The uploaded gameplay clip visually references cliff rescue and shelter mechanics; no additional unverified feature claims or patch numbers are listed here.',
+      'The featured gameplay footage at the top of this page captures squad traversal through misty forest trails, clue discovery, cliff-side rope anchoring, and helicopter evacuation with NR-04.',
+      'Join the official Discord server linked in the Community section for full update logs and announcements from the team.',
     ],
-    imageSrc: '/assets/aistudio/not-recovered-poster.jpg',
-    imageAlt: 'Frame captured from the owner-supplied gameplay footage',
-    imageNeededLabel: 'Optional update banner image (16:9)',
+    imageSrc: '/assets/media/not-recovered-poster.jpg',
+    imageAlt: 'Frame captured from the featured gameplay footage',
+    imageNeededLabel: 'Featured update banner',
   },
   {
     id: 'news-02',
-    title: 'Announcement Slot — Official Copy Pending',
+    title: 'Official Website Launch',
     category: 'Announcements',
-    dateLabel: 'Date: TBD',
+    dateLabel: '2026',
     summary:
-      'Reserved for official studio announcements, roadmap notes, or website authorization notices once approved.',
+      'Welcome to the official NOT RECOVERED website — featuring media archives, equipment listings, and direct links to Roblox and Discord.',
     body: [
-      'No official announcement text has been provided yet.',
-      'Use this slot to share verified messages, release milestones, or developer updates directly with players.',
+      'This site serves as the central hub for NOT RECOVERED screenshots, gameplay footage, equipment updates, and official community links.',
+      'Check back for new dispatches, upcoming events, and field media from the mountain.',
     ],
-    imageSrc: null,
-    imageAlt: 'Placeholder slot awaiting official announcement graphic',
-    imageNeededLabel: 'Image needed: Announcement banner (16:9 recommended)',
+    imageSrc: '/assets/media/image_cf958711.png',
+    imageAlt: 'Rescue squad gathered around a campfire outside the station',
+    imageNeededLabel: 'Official announcement banner',
   },
   {
     id: 'news-03',
-    title: 'Event Slot — Schedule & Details Pending',
+    title: 'Community Events & Field Sessions',
     category: 'Events',
-    dateLabel: 'Date: TBD',
+    dateLabel: 'TBA',
     summary:
-      'Reserved for community events, organized rescue sessions, or testing notices once official dates are confirmed.',
+      'Organized mountain rescue sessions and community announcements will be posted here as new dates are scheduled.',
     body: [
-      'Event title, date, time zone, and participation rules have not been supplied.',
-      'Update this entry in src/data/siteContent.ts whenever an official community event is announced.',
+      'Follow the official Discord community to stay notified about upcoming sessions, tests, and special mountain operations.',
     ],
     imageSrc: null,
-    imageAlt: 'Placeholder slot awaiting community event image',
-    imageNeededLabel: 'Image needed: Event graphic or screenshot (16:9 recommended)',
+    imageAlt: 'Upcoming community event banner',
+    imageNeededLabel: 'Event banner coming soon',
   },
 ];
 
@@ -444,9 +423,9 @@ export const COMMUNITY_LINKS: CommunityLink[] = [
     subtitle: 'Official Roblox game page',
     description:
       'Play NOT RECOVERED directly on Roblox. Launch the experience, invite your squad, and check the game page for updates.',
-    buttonLabel: 'Open Roblox Page',
+    buttonLabel: 'Play on Roblox',
     url: SITE_CONFIG.robloxUrl,
-    configHint: 'Set SITE_CONFIG.robloxUrl in src/data/siteContent.ts',
+    configHint: 'Configure Roblox URL in the Staff Admin Panel',
   },
   {
     id: 'discord',
@@ -456,6 +435,6 @@ export const COMMUNITY_LINKS: CommunityLink[] = [
       'Join the official NOT RECOVERED Discord server for update logs, community coordination, and development announcements.',
     buttonLabel: 'Join Official Discord',
     url: SITE_CONFIG.discordUrl,
-    configHint: 'Set SITE_CONFIG.discordUrl in src/data/siteContent.ts',
+    configHint: 'Configure Discord URL in the Staff Admin Panel',
   },
 ];

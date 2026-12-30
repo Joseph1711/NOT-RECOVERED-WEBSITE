@@ -1,10 +1,12 @@
 import {
   COMMUNITY_LINKS,
   EQUIPMENT_ITEMS,
+  GALLERY_MEDIA,
   NEWS_ENTRIES,
   SITE_CONFIG,
   type CommunityLink,
   type EquipmentItem,
+  type MediaAsset,
   type NewsEntry,
 } from '../data/siteContent';
 
@@ -15,11 +17,12 @@ export interface EditableContentState {
   approvalNotice: string;
   robloxUrl: string;
   discordUrl: string;
+  gallery: MediaAsset[];
   equipment: EquipmentItem[];
   news: NewsEntry[];
 }
 
-export const CONTENT_STORAGE_KEY = 'not-recovered-content-v1';
+export const CONTENT_STORAGE_KEY = 'not-recovered-content-v2';
 
 export function getDefaultEditableContent(): EditableContentState {
   return {
@@ -29,6 +32,7 @@ export function getDefaultEditableContent(): EditableContentState {
     approvalNotice: SITE_CONFIG.approvalNotice,
     robloxUrl: SITE_CONFIG.robloxUrl ?? '',
     discordUrl: SITE_CONFIG.discordUrl ?? '',
+    gallery: GALLERY_MEDIA.map((item) => ({ ...item })),
     equipment: EQUIPMENT_ITEMS.map((item) => ({ ...item, details: [...item.details] })),
     news: NEWS_ENTRIES.map((entry) => ({ ...entry, body: [...entry.body] })),
   };
@@ -67,16 +71,21 @@ export function mergeEditableContent(
     robloxUrl: typeof overrides.robloxUrl === 'string' ? overrides.robloxUrl : defaults.robloxUrl,
     discordUrl:
       typeof overrides.discordUrl === 'string' ? overrides.discordUrl : defaults.discordUrl,
+    gallery: Array.isArray(overrides.gallery) ? overrides.gallery : defaults.gallery,
     equipment: Array.isArray(overrides.equipment) ? overrides.equipment : defaults.equipment,
     news: Array.isArray(overrides.news) ? overrides.news : defaults.news,
   };
 }
 
-export function saveEditableContent(content: EditableContentState): void {
+export function saveEditableContent(content: EditableContentState): { ok: boolean; error?: string } {
   try {
     window.localStorage.setItem(CONTENT_STORAGE_KEY, JSON.stringify(content));
+    return { ok: true };
   } catch {
-    // Ignore storage quota or private-browsing restrictions
+    return {
+      ok: false,
+      error: 'Browser storage is full. Remove an uploaded image or export JSON.',
+    };
   }
 }
 
@@ -95,14 +104,14 @@ export function resolveCommunityLinks(content: EditableContentState): CommunityL
       return {
         ...link,
         url: trimmed || null,
-        subtitle: trimmed ? 'Official Roblox game page' : 'Official game page link pending',
+        subtitle: trimmed ? 'Official Roblox game page' : 'Link coming soon',
       };
     }
     const trimmed = content.discordUrl.trim();
     return {
       ...link,
       url: trimmed || null,
-      subtitle: trimmed ? 'Official Discord invite' : 'Official invite link pending',
+      subtitle: trimmed ? 'Official Discord invite' : 'Link coming soon',
     };
   });
 }

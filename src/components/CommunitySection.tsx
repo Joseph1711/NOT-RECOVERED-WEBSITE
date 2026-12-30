@@ -72,7 +72,7 @@ export function CommunitySection({
                       </div>
                     )}
                     <span className="font-mono text-xs text-[#9AA5B1]">
-                      {verifiedUrl ? 'Official Link' : 'Pending Approval'}
+                      {verifiedUrl ? 'Official Link' : 'Coming Soon'}
                     </span>
                   </div>
 

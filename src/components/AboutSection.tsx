@@ -31,7 +31,7 @@ function PillarRow({
         <p className="mt-4 max-w-lg text-base leading-relaxed text-[#CFD6DF]">
           {pillar.description}
         </p>
-        <p className="mt-5 font-mono text-xs text-[#6C7784]">{pillar.placeholderNote}</p>
+        <p className="mt-5 font-mono text-xs text-[#6C7784]">{pillar.captionNote}</p>
       </div>
 
       <div className={`lg:col-span-7 ${reverse ? 'lg:order-1' : 'lg:order-2'}`}>
@@ -84,9 +84,9 @@ export function AboutSection() {
 
           <div className="lg:col-span-5">
             <p className="text-base leading-relaxed text-[#9AA5B1]">
-              NOT RECOVERED is a mountain survival and rescue game on Roblox. The sections below
-              outline editable overview areas paired strictly with the screenshots supplied by the
-              owner; no unconfirmed features, stats, or lore have been invented.
+              NOT RECOVERED is a mountain survival and rescue experience on Roblox. Brave severe
+              weather, navigate fog-covered forests and alpine ridges, and work alongside your team
+              to locate and evacuate those left behind.
             </p>
           </div>
         </div>

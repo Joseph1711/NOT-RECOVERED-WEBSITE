@@ -1,7 +1,7 @@
 const ADMIN_PASSPHRASE_SHA256 =
   'fdaa125fe24f38a3f55630fcc5de684a02ccb17575201c9802dc68785e7b824a';
 
-export const ADMIN_TAP_TARGET = 5;
+export const ADMIN_TAP_TARGET = 3;
 export const ADMIN_TAP_WINDOW_MS = 2500;
 
 export async function sha256Hex(input: string): Promise<string> {
@@ -54,14 +54,16 @@ export function isAdminKeyboardShortcut(event: {
   altKey: boolean;
   shiftKey: boolean;
   code: string;
+  key?: string;
 }): boolean {
   const mod = event.ctrlKey || event.metaKey;
+  const keyLower = event.key?.toLowerCase();
   // Primary combo: Ctrl+Alt+A (or Cmd+Option+A on Mac)
-  if (mod && event.altKey && !event.shiftKey && event.code === 'KeyA') {
+  if (mod && event.altKey && !event.shiftKey && (event.code === 'KeyA' || keyLower === 'a')) {
     return true;
   }
   // Alternate combo: Ctrl+Shift+. (Period)
-  if (mod && event.shiftKey && !event.altKey && event.code === 'Period') {
+  if (mod && event.shiftKey && !event.altKey && (event.code === 'Period' || event.key === '.')) {
     return true;
   }
   return false;

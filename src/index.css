@@ -176,13 +176,113 @@ body {
   background: #3A4452;
 }
 
-/* Subtle topographic dot/grid texture for placeholder frames only (pure CSS, zero images) */
-.placeholder-surface {
+/* Subtle topographic grid texture for empty photo slots */
+.empty-media-surface {
   background-color: #13171D;
   background-image:
     linear-gradient(to right, rgba(241, 244, 247, 0.04) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(241, 244, 247, 0.04) 1px, transparent 1px);
   background-size: 28px 28px;
+}
+
+/* Subtle wilderness easter egg animations */
+@keyframes stagCross {
+  0% {
+    transform: translate3d(-8vw, 0, 0);
+    opacity: 0;
+  }
+  8% {
+    opacity: 0.92;
+  }
+  88% {
+    opacity: 0.92;
+  }
+  100% {
+    transform: translate3d(106vw, 0, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes stagStride {
+  0%, 100% {
+    transform: translateY(0) rotate(0deg);
+  }
+  50% {
+    transform: translateY(-2px) rotate(-1deg);
+  }
+}
+
+@keyframes flareArc {
+  0%, 58% {
+    opacity: 0;
+    transform: translate3d(0, 14px, 0) scale(0.5);
+  }
+  66% {
+    opacity: 1;
+    transform: translate3d(-4px, -22px, 0) scale(1.1);
+  }
+  80% {
+    opacity: 0.72;
+    transform: translate3d(-10px, -16px, 0) scale(0.9);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-16px, 8px, 0) scale(0.4);
+  }
+}
+
+@keyframes distantWave {
+  0%, 100% {
+    transform: rotate(0deg);
+  }
+  50% {
+    transform: rotate(-8deg);
+  }
+}
+
+@keyframes beaconPulse {
+  0%, 42%, 100% {
+    opacity: 0.25;
+  }
+  50%, 62% {
+    opacity: 1;
+  }
+}
+
+@keyframes searchlightSweep {
+  0%, 100% {
+    transform: rotate(-16deg);
+    opacity: 0.35;
+  }
+  50% {
+    transform: rotate(12deg);
+    opacity: 0.75;
+  }
+}
+
+.easter-stag {
+  animation: stagCross 34s linear 1.5s infinite;
+}
+
+.easter-stag-stride {
+  animation: stagStride 1.15s ease-in-out infinite;
+}
+
+.easter-flare {
+  animation: flareArc 9s ease-out infinite;
+}
+
+.easter-wave {
+  transform-origin: center;
+  animation: distantWave 2.2s ease-in-out infinite;
+}
+
+.easter-beacon {
+  animation: beaconPulse 4.2s ease-in-out infinite;
+}
+
+.easter-beam {
+  animation: searchlightSweep 11s ease-in-out infinite;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -200,7 +300,13 @@ body {
   .animate-scroll-cue,
   .animate-modal-enter,
   .animate-backdrop-enter,
-  .animate-line-expand {
+  .animate-line-expand,
+  .easter-stag,
+  .easter-stag-stride,
+  .easter-flare,
+  .easter-wave,
+  .easter-beacon,
+  .easter-beam {
     opacity: 1 !important;
     transform: none !important;
     animation: none !important;

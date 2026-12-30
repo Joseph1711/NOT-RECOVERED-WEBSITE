@@ -1,12 +1,14 @@
 import { Expand } from 'lucide-react';
-import { GALLERY_MEDIA } from '../data/siteContent';
+import type { MediaAsset } from '../data/siteContent';
 import { useReveal } from '../hooks/useMotion';
+import { ImagePlaceholder } from './ImagePlaceholder';
 
 interface GallerySectionProps {
+  items: MediaAsset[];
   onOpenImage: (index: number) => void;
 }
 
-export function GallerySection({ onOpenImage }: GallerySectionProps) {
+export function GallerySection({ items, onOpenImage }: GallerySectionProps) {
   const headerReveal = useReveal<HTMLDivElement>();
   const gridReveal = useReveal<HTMLDivElement>(0.08);
 
@@ -25,19 +27,19 @@ export function GallerySection({ onOpenImage }: GallerySectionProps) {
         >
           <div>
             <p className="mb-2 font-mono text-xs tracking-[0.12em] text-[#E8561A] uppercase">
-              Uploaded Gameplay Media
+              Field Archive
             </p>
             <h2
               id="media-archive-heading"
               className="font-display text-4xl font-bold tracking-[0.02em] text-[#F1F4F7] sm:text-5xl text-balance"
             >
-              Field Screenshots &amp; Visual Archive
+              Screenshots From the Mountain
             </h2>
           </div>
 
           <p className="max-w-md text-sm leading-relaxed text-[#9AA5B1]">
-            Every image below was supplied directly by the project owner. Select any frame to inspect
-            it full screen with keyboard navigation.
+            Explore captured moments across base camp, storm patrols, aerial recon, and mountain
+            evacuations. Select any frame to view it full screen.
           </p>
         </div>
 
@@ -45,7 +47,7 @@ export function GallerySection({ onOpenImage }: GallerySectionProps) {
           ref={gridReveal.ref}
           className="grid grid-cols-1 gap-4 md:grid-cols-3 md:gap-5"
         >
-          {GALLERY_MEDIA.map((item, index) => (
+          {items.map((item, index) => (
             <button
               key={item.id}
               type="button"
@@ -57,13 +59,21 @@ export function GallerySection({ onOpenImage }: GallerySectionProps) {
               }`}
             >
               <div className={`relative w-full overflow-hidden ${item.aspectClass} md:aspect-auto md:h-[300px]`}>
-                <img
-                  src={item.src}
-                  alt={item.alt}
-                  loading="lazy"
-                  referrerPolicy="no-referrer"
-                  className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
-                />
+                {item.src ? (
+                  <img
+                    src={item.src}
+                    alt={item.alt}
+                    loading="lazy"
+                    referrerPolicy="no-referrer"
+                    className="h-full w-full object-cover object-center transition-transform duration-700 ease-out group-hover:scale-[1.04]"
+                  />
+                ) : (
+                  <ImagePlaceholder
+                    label={item.label}
+                    sublabel="Photo coming soon"
+                    aspectClass="h-full w-full"
+                  />
+                )}
                 <div
                   aria-hidden="true"
                   className="absolute inset-0 bg-gradient-to-t from-[#0B0D10]/90 via-[#0B0D10]/20 to-transparent transition-opacity duration-300 group-hover:opacity-95"

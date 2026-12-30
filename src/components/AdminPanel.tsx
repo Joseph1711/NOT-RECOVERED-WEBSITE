@@ -15,10 +15,12 @@ import {
   NEWS_CATEGORIES,
   SITE_CONFIG,
   type EquipmentItem,
+  type MediaAsset,
   type NewsEntry,
 } from '../data/siteContent';
 import { verifyAdminPassphrase } from '../utils/adminAuth';
 import type { EditableContentState } from '../utils/contentStore';
+import { AdminImageUploader } from './AdminImageUploader';
 
 interface AdminPanelProps {
   isOpen: boolean;
@@ -27,11 +29,11 @@ interface AdminPanelProps {
   onClose: () => void;
   onUnlock: () => void;
   onLock: () => void;
-  onSave: (next: EditableContentState) => void;
+  onSave: (next: EditableContentState) => { ok: boolean; error?: string };
   onReset: () => void;
 }
 
-type AdminTab = 'general' | 'equipment' | 'news';
+type AdminTab = 'general' | 'gallery' | 'equipment' | 'news';
 
 export function AdminPanel({
   isOpen,
@@ -51,12 +53,14 @@ export function AdminPanel({
   const [tab, setTab] = useState<AdminTab>('general');
   const [draft, setDraft] = useState<EditableContentState>(content);
   const [savedToast, setSavedToast] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
 
   useEffect(() => {
     if (isOpen) {
       setDraft(content);
       setAuthError('');
+      setSaveError('');
       setConfirmReset(false);
     }
   }, [isOpen, content]);
@@ -101,9 +105,14 @@ export function AdminPanel({
   };
 
   const handleSave = () => {
-    onSave(draft);
-    setSavedToast(true);
-    window.setTimeout(() => setSavedToast(false), 2200);
+    setSaveError('');
+    const result = onSave(draft);
+    if (result.ok) {
+      setSavedToast(true);
+      window.setTimeout(() => setSavedToast(false), 2200);
+    } else {
+      setSaveError(result.error ?? 'Could not save changes.');
+    }
   };
 
   const handleExportJson = () => {
@@ -118,6 +127,33 @@ export function AdminPanel({
     URL.revokeObjectURL(url);
   };
 
+  const updateGallery = (index: number, patch: Partial<MediaAsset>) => {
+    setDraft((prev) => ({
+      ...prev,
+      gallery: prev.gallery.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+    }));
+  };
+
+  const addGalleryPhoto = () => {
+    const newPhoto: MediaAsset = {
+      id: `media-${Date.now()}`,
+      src: '',
+      alt: 'NOT RECOVERED screenshot',
+      label: 'New Field Screenshot',
+      caption: 'Captured in NOT RECOVERED.',
+      aspectClass: 'aspect-[16/9]',
+      spanClass: 'md:col-span-1',
+    };
+    setDraft((prev) => ({ ...prev, gallery: [newPhoto, ...prev.gallery] }));
+  };
+
+  const deleteGalleryPhoto = (index: number) => {
+    setDraft((prev) => ({
+      ...prev,
+      gallery: prev.gallery.filter((_, i) => i !== index),
+    }));
+  };
+
   const updateEquipment = (index: number, patch: Partial<EquipmentItem>) => {
     setDraft((prev) => ({
       ...prev,
@@ -125,25 +161,25 @@ export function AdminPanel({
     }));
   };
 
-  const addEquipmentSlot = () => {
+  const addEquipmentItem = () => {
     const nextNum = draft.equipment.length + 1;
     const newItem: EquipmentItem = {
       id: `eq-${Date.now()}`,
-      slotCode: `CAT-${String(nextNum).padStart(2, '0')}`,
-      title: `New Equipment Slot ${String(nextNum).padStart(2, '0')}`,
+      slotCode: `EQ-${String(nextNum).padStart(2, '0')}`,
+      title: 'New Equipment Item',
       category: 'Rescue Gear',
-      priceLabel: 'Price: TBD',
-      statusLabel: 'Image Needed',
-      description: 'Editable description for this equipment item.',
-      details: ['Official item name: Pending', 'Cost: TBD'],
+      priceLabel: 'TBA',
+      statusLabel: 'Active',
+      description: 'Description for this equipment item.',
+      details: ['Category: Rescue Gear', 'Detailed specs: Coming soon'],
       imageSrc: null,
-      imageAlt: 'New equipment slot placeholder',
-      imageNote: 'Image needed: Item screenshot (4:3 recommended)',
+      imageAlt: 'Equipment photo',
+      imageNote: 'Photo coming soon',
     };
     setDraft((prev) => ({ ...prev, equipment: [newItem, ...prev.equipment] }));
   };
 
-  const deleteEquipmentSlot = (index: number) => {
+  const deleteEquipmentItem = (index: number) => {
     setDraft((prev) => ({
       ...prev,
       equipment: prev.equipment.filter((_, i) => i !== index),
@@ -167,11 +203,11 @@ export function AdminPanel({
         day: 'numeric',
         year: 'numeric',
       }),
-      summary: 'Short summary for the new announcement.',
+      summary: 'Short summary for this announcement.',
       body: ['Full announcement content goes here.'],
       imageSrc: null,
-      imageAlt: 'New announcement placeholder',
-      imageNeededLabel: 'Image needed: Banner (16:9 recommended)',
+      imageAlt: 'Announcement image',
+      imageNeededLabel: 'Banner coming soon',
     };
     setDraft((prev) => ({ ...prev, news: [newEntry, ...prev.news] }));
   };
@@ -183,7 +219,7 @@ export function AdminPanel({
     }));
   };
 
-  // Password gate view
+  // Password gate
   if (!isUnlocked) {
     return (
       <div
@@ -203,7 +239,7 @@ export function AdminPanel({
                 <img
                   src={SITE_CONFIG.logoAsset}
                   alt="NOT RECOVERED logo"
-                  className="h-10 w-10 border border-[#F1F4F7]/15 object-cover"
+                  className="h-10 w-10 border border-[#F1F4F7]/15 object-cover object-top"
                 />
               )}
               <div>
@@ -279,8 +315,8 @@ export function AdminPanel({
             </button>
 
             <p className="text-[11px] leading-relaxed text-[#6C7784]">
-              Client-side editor lock. Changes save in this browser and can be exported as JSON for
-              deployment updates.
+              Changes and uploaded photos are saved locally in this browser and can be exported as
+              JSON for publishing.
             </p>
           </form>
         </div>
@@ -288,8 +324,8 @@ export function AdminPanel({
     );
   }
 
-  const editableEquipmentCategories = EQUIPMENT_CATEGORIES.filter((c) => c !== 'All');
-  const editableNewsCategories = NEWS_CATEGORIES.filter((c) => c !== 'All');
+  const equipmentCats = EQUIPMENT_CATEGORIES.filter((c) => c !== 'All');
+  const newsCats = NEWS_CATEGORIES.filter((c) => c !== 'All');
 
   return (
     <div
@@ -310,7 +346,7 @@ export function AdminPanel({
               <img
                 src={SITE_CONFIG.logoAsset}
                 alt="NOT RECOVERED logo"
-                className="h-9 w-9 border border-[#F1F4F7]/15 object-cover"
+                className="h-9 w-9 border border-[#F1F4F7]/15 object-cover object-top"
               />
             )}
             <div>
@@ -321,7 +357,7 @@ export function AdminPanel({
                 Staff Admin Panel
               </h2>
               <p className="text-[11px] text-[#9AA5B1]">
-                Saved locally in this browser · Export JSON to publish changes
+                Upload photos directly from your device · Save locally or export JSON
               </p>
             </div>
           </div>
@@ -357,10 +393,11 @@ export function AdminPanel({
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-1 border-b border-[#F1F4F7]/10 bg-[#0E1115] px-5 sm:px-6">
+        <div className="flex items-center gap-1 overflow-x-auto border-b border-[#F1F4F7]/10 bg-[#0E1115] px-5 sm:px-6">
           {(
             [
               { id: 'general', label: 'General & Links' },
+              { id: 'gallery', label: `Gallery (${draft.gallery.length})` },
               { id: 'equipment', label: `Equipment (${draft.equipment.length})` },
               { id: 'news', label: `News (${draft.news.length})` },
             ] as const
@@ -371,7 +408,7 @@ export function AdminPanel({
                 key={item.id}
                 type="button"
                 onClick={() => setTab(item.id)}
-                className={`border-b-2 px-4 py-3 text-xs font-semibold tracking-[0.04em] uppercase whitespace-nowrap transition-colors cursor-pointer ${
+                className={`border-b-2 px-4 py-3 text-xs font-semibold tracking-[0.04em] uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
                     ? 'border-[#E8561A] text-[#F1F4F7]'
                     : 'border-transparent text-[#9AA5B1] hover:text-[#F1F4F7]'
@@ -451,7 +488,7 @@ export function AdminPanel({
 
               <div className="sm:col-span-2">
                 <label className="mb-1.5 block text-xs font-medium text-[#CFD6DF]">
-                  Authorization / Footer Notice
+                  Community Notice
                 </label>
                 <input
                   type="text"
@@ -463,15 +500,81 @@ export function AdminPanel({
             </div>
           )}
 
+          {tab === 'gallery' && (
+            <div className="space-y-4">
+              <div className="flex items-center justify-between gap-4">
+                <p className="text-xs text-[#9AA5B1]">
+                  Upload new screenshots directly from your computer or phone.
+                </p>
+                <button
+                  type="button"
+                  onClick={addGalleryPhoto}
+                  className="inline-flex h-9 items-center gap-1.5 bg-[#E8561A] px-3.5 text-xs font-semibold text-[#F1F4F7] hover:bg-[#F2672E] cursor-pointer"
+                >
+                  <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Add Photo</span>
+                </button>
+              </div>
+
+              {draft.gallery.map((photo, idx) => (
+                <div
+                  key={photo.id}
+                  className="space-y-3 border border-[#F1F4F7]/12 bg-[#0E1115] p-4"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <span className="font-mono text-xs text-[#E8561A]">
+                      Frame {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => deleteGalleryPhoto(idx)}
+                      aria-label={`Delete ${photo.label}`}
+                      className="inline-flex items-center gap-1 text-xs text-[#9AA5B1] hover:text-[#F2672E] cursor-pointer"
+                    >
+                      <Trash2 className="h-3.5 w-3.5" />
+                      <span>Remove</span>
+                    </button>
+                  </div>
+
+                  <AdminImageUploader
+                    label="Screenshot Image"
+                    value={photo.src || null}
+                    aspectClass="aspect-[16/9]"
+                    onChange={(dataUrl) => updateGallery(idx, { src: dataUrl ?? '' })}
+                  />
+
+                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                    <input
+                      type="text"
+                      value={photo.label}
+                      onChange={(e) => updateGallery(idx, { label: e.target.value, alt: e.target.value })}
+                      aria-label="Screenshot title"
+                      placeholder="Title"
+                      className="h-9 border border-[#F1F4F7]/14 bg-[#0B0D10] px-2.5 text-sm text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
+                    />
+                    <input
+                      type="text"
+                      value={photo.caption}
+                      onChange={(e) => updateGallery(idx, { caption: e.target.value })}
+                      aria-label="Screenshot caption"
+                      placeholder="Caption"
+                      className="h-9 border border-[#F1F4F7]/14 bg-[#0B0D10] px-2.5 text-sm text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+
           {tab === 'equipment' && (
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <p className="text-xs text-[#9AA5B1]">
-                  Edit equipment names, categories, prices, or image paths.
+                  Edit equipment details and upload photos directly from your computer.
                 </p>
                 <button
                   type="button"
-                  onClick={addEquipmentSlot}
+                  onClick={addEquipmentItem}
                   className="inline-flex h-9 items-center gap-1.5 bg-[#E8561A] px-3.5 text-xs font-semibold text-[#F1F4F7] hover:bg-[#F2672E] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
@@ -488,7 +591,7 @@ export function AdminPanel({
                     <span className="font-mono text-xs text-[#E8561A]">{item.slotCode}</span>
                     <button
                       type="button"
-                      onClick={() => deleteEquipmentSlot(idx)}
+                      onClick={() => deleteEquipmentItem(idx)}
                       aria-label={`Delete ${item.title}`}
                       className="inline-flex items-center gap-1 text-xs text-[#9AA5B1] hover:text-[#F2672E] cursor-pointer"
                     >
@@ -496,6 +599,18 @@ export function AdminPanel({
                       <span>Remove</span>
                     </button>
                   </div>
+
+                  <AdminImageUploader
+                    label="Item Photo"
+                    value={item.imageSrc}
+                    aspectClass="aspect-[4/3]"
+                    onChange={(dataUrl) =>
+                      updateEquipment(idx, {
+                        imageSrc: dataUrl,
+                        statusLabel: dataUrl ? 'Active' : 'Image Coming Soon',
+                      })
+                    }
+                  />
 
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <input
@@ -516,7 +631,7 @@ export function AdminPanel({
                       aria-label="Equipment category"
                       className="h-9 border border-[#F1F4F7]/14 bg-[#0B0D10] px-2.5 text-sm text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
                     >
-                      {editableEquipmentCategories.map((cat) => (
+                      {equipmentCats.map((cat) => (
                         <option key={cat} value={cat}>
                           {cat}
                         </option>
@@ -524,26 +639,14 @@ export function AdminPanel({
                     </select>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      value={item.priceLabel}
-                      onChange={(e) => updateEquipment(idx, { priceLabel: e.target.value })}
-                      aria-label="Equipment price"
-                      placeholder="Price (e.g. 250 Credits or TBD)"
-                      className="h-9 border border-[#F1F4F7]/14 bg-[#0B0D10] px-2.5 text-xs text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      value={item.imageSrc ?? ''}
-                      onChange={(e) =>
-                        updateEquipment(idx, { imageSrc: e.target.value.trim() || null })
-                      }
-                      aria-label="Equipment image path"
-                      placeholder="/assets/aistudio/..."
-                      className="h-9 border border-[#F1F4F7]/14 bg-[#0B0D10] px-2.5 font-mono text-xs text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={item.priceLabel}
+                    onChange={(e) => updateEquipment(idx, { priceLabel: e.target.value })}
+                    aria-label="Equipment price"
+                    placeholder="Price or label (e.g. In-Game Asset, TBA)"
+                    className="h-9 w-full border border-[#F1F4F7]/14 bg-[#0B0D10] px-2.5 text-xs text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
+                  />
 
                   <textarea
                     rows={2}
@@ -562,7 +665,7 @@ export function AdminPanel({
             <div className="space-y-4">
               <div className="flex items-center justify-between gap-4">
                 <p className="text-xs text-[#9AA5B1]">
-                  Publish announcements, update logs, or community events.
+                  Publish updates and upload banner photos directly from your device.
                 </p>
                 <button
                   type="button"
@@ -592,6 +695,13 @@ export function AdminPanel({
                     </button>
                   </div>
 
+                  <AdminImageUploader
+                    label="Banner Photo"
+                    value={entry.imageSrc}
+                    aspectClass="aspect-[16/9]"
+                    onChange={(dataUrl) => updateNews(idx, { imageSrc: dataUrl })}
+                  />
+
                   <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                     <input
                       type="text"
@@ -609,7 +719,7 @@ export function AdminPanel({
                       aria-label="News category"
                       className="h-9 border border-[#F1F4F7]/14 bg-[#0B0D10] px-2.5 text-sm text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
                     >
-                      {editableNewsCategories.map((cat) => (
+                      {newsCats.map((cat) => (
                         <option key={cat} value={cat}>
                           {cat}
                         </option>
@@ -617,26 +727,14 @@ export function AdminPanel({
                     </select>
                   </div>
 
-                  <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                    <input
-                      type="text"
-                      value={entry.dateLabel}
-                      onChange={(e) => updateNews(idx, { dateLabel: e.target.value })}
-                      aria-label="News date"
-                      placeholder="Date"
-                      className="h-9 border border-[#F1F4F7]/14 bg-[#0B0D10] px-2.5 text-xs text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
-                    />
-                    <input
-                      type="text"
-                      value={entry.imageSrc ?? ''}
-                      onChange={(e) =>
-                        updateNews(idx, { imageSrc: e.target.value.trim() || null })
-                      }
-                      aria-label="News image path"
-                      placeholder="/assets/aistudio/..."
-                      className="h-9 border border-[#F1F4F7]/14 bg-[#0B0D10] px-2.5 font-mono text-xs text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
-                    />
-                  </div>
+                  <input
+                    type="text"
+                    value={entry.dateLabel}
+                    onChange={(e) => updateNews(idx, { dateLabel: e.target.value })}
+                    aria-label="News date"
+                    placeholder="Date"
+                    className="h-9 w-full border border-[#F1F4F7]/14 bg-[#0B0D10] px-2.5 text-xs text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
+                  />
 
                   <textarea
                     rows={2}
@@ -705,6 +803,7 @@ export function AdminPanel({
           </div>
 
           <div className="flex items-center gap-3">
+            {saveError && <span className="text-xs font-medium text-[#F2672E]">{saveError}</span>}
             {savedToast && (
               <span className="inline-flex items-center gap-1 text-xs font-medium text-[#F1F4F7]">
                 <Check className="h-3.5 w-3.5 text-[#E8561A]" aria-hidden="true" />

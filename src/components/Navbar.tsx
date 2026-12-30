@@ -46,12 +46,17 @@ export function Navbar({
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
 
-  const handleLogoTap = () => {
+  const handleBrandTap = (event?: React.MouseEvent) => {
     const { nextState, triggered } = advanceTapCounter(tapStateRef.current, Date.now());
     tapStateRef.current = nextState;
     if (triggered) {
+      event?.preventDefault();
       setMobileOpen(false);
       onAdminTrigger();
+      return;
+    }
+    if (event) {
+      setMobileOpen(false);
     }
   };
 
@@ -64,12 +69,12 @@ export function Navbar({
       }`}
     >
       <div className="mx-auto flex h-16 max-w-[1320px] items-center justify-between gap-8 px-5 sm:px-8">
-        {/* Zone 1: Owner-provided logo emblem (5 rapid taps opens admin login) + wordmark */}
+        {/* Zone 1: Logo emblem + wordmark (3 rapid taps opens admin login) */}
         <div className="flex items-center gap-2.5 shrink-0">
           {SITE_CONFIG.logoAsset && (
             <button
               type="button"
-              onClick={handleLogoTap}
+              onClick={() => handleBrandTap()}
               aria-label="NOT RECOVERED emblem"
               className="h-9 w-9 overflow-hidden border border-[#F1F4F7]/18 bg-[#111418] shrink-0 cursor-pointer transition-transform active:scale-95 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8561A]"
             >
@@ -83,8 +88,8 @@ export function Navbar({
           )}
           <a
             href="#home"
-            className="font-display text-2xl font-bold tracking-[0.06em] text-[#F1F4F7] whitespace-nowrap shrink-0 focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8561A]"
-            onClick={() => setMobileOpen(false)}
+            className="font-display text-2xl font-bold tracking-[0.06em] text-[#F1F4F7] whitespace-nowrap shrink-0 select-none focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8561A]"
+            onClick={(e) => handleBrandTap(e)}
           >
             {siteTitle}
           </a>

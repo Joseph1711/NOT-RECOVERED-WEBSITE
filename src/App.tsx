@@ -1,6 +1,5 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import {
-  GALLERY_MEDIA,
   NAV_ITEMS,
   type CommunityLink,
   type EquipmentItem,
@@ -29,6 +28,16 @@ import { LightboxModal } from './components/LightboxModal';
 import { InfoModal } from './components/InfoModal';
 import { ImagePlaceholder } from './components/ImagePlaceholder';
 import { AdminPanel } from './components/AdminPanel';
+import {
+  DeerCrossingHorizon,
+  DiscoveryToast,
+  DistantDistressHorizon,
+  loadDiscoveredEggs,
+  RidgeBeaconHorizon,
+  saveDiscoveredEggs,
+  type EasterEggDiscovery,
+  type EasterEggId,
+} from './components/WildernessEasterEggs';
 
 const ADMIN_SESSION_KEY = 'not-recovered-admin-unlocked';
 
@@ -53,6 +62,37 @@ export default function App() {
   const [selectedEquipment, setSelectedEquipment] = useState<EquipmentItem | null>(null);
   const [selectedNews, setSelectedNews] = useState<NewsEntry | null>(null);
   const [pendingLink, setPendingLink] = useState<CommunityLink | null>(null);
+
+  const [discoveredEggs, setDiscoveredEggs] = useState<EasterEggId[]>(() => loadDiscoveredEggs());
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const toastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (toastTimerRef.current !== null) {
+        window.clearTimeout(toastTimerRef.current);
+      }
+    };
+  }, []);
+
+  const handleDiscoverEgg = useCallback((discovery: EasterEggDiscovery) => {
+    setDiscoveredEggs((prev) => {
+      if (prev.includes(discovery.id)) {
+        return prev;
+      }
+      const next = [...prev, discovery.id];
+      saveDiscoveredEggs(next);
+      return next;
+    });
+    setToastMessage(discovery.message);
+    if (toastTimerRef.current !== null) {
+      window.clearTimeout(toastTimerRef.current);
+    }
+    toastTimerRef.current = window.setTimeout(() => {
+      setToastMessage(null);
+      toastTimerRef.current = null;
+    }, 4200);
+  }, []);
 
   // Desktop keyboard shortcut to open the Staff Admin Panel
   // Supports Ctrl+Alt+A (Cmd+Option+A on Mac) and Ctrl+Shift+.
@@ -87,8 +127,11 @@ export default function App() {
   }, []);
 
   const handleSaveContent = useCallback((next: EditableContentState) => {
-    setContent(next);
-    saveEditableContent(next);
+    const result = saveEditableContent(next);
+    if (result.ok) {
+      setContent(next);
+    }
+    return result;
   }, []);
 
   const handleResetContent = useCallback(() => {
@@ -109,15 +152,18 @@ export default function App() {
 
   const handlePrevImage = useCallback(() => {
     setLightboxIndex((prev) =>
-      prev === null ? null : wrapIndex(prev, -1, GALLERY_MEDIA.length)
+      prev === null ? null : wrapIndex(prev, -1, content.gallery.length)
     );
-  }, []);
+  }, [content.gallery.length]);
 
   const handleNextImage = useCallback(() => {
     setLightboxIndex((prev) =>
-      prev === null ? null : wrapIndex(prev, 1, GALLERY_MEDIA.length)
+      prev === null ? null : wrapIndex(prev, 1, content.gallery.length)
     );
-  }, []);
+  }, [content.gallery.length]);
+
+  const safeLightboxIndex =
+    lightboxIndex !== null && lightboxIndex < content.gallery.length ? lightboxIndex : null;
 
   return (
     <div className="min-h-screen bg-[#0B0D10] text-[#F1F4F7]">
@@ -138,11 +184,19 @@ export default function App() {
           robloxUrl={content.robloxUrl || null}
           onPlayClick={handlePlayClick}
         />
-        <GallerySection onOpenImage={setLightboxIndex} />
+        <GallerySection items={content.gallery} onOpenImage={setLightboxIndex} />
+        <DeerCrossingHorizon
+          discovered={discoveredEggs.includes('stag')}
+          onDiscover={handleDiscoverEgg}
+        />
         <AboutSection />
         <EquipmentSection
           items={content.equipment}
           onSelectEquipment={setSelectedEquipment}
+        />
+        <DistantDistressHorizon
+          discovered={discoveredEggs.includes('flare')}
+          onDiscover={handleDiscoverEgg}
         />
         <NewsSection entries={content.news} onSelectNews={setSelectedNews} />
         <CommunitySection
@@ -150,14 +204,18 @@ export default function App() {
           approvalNotice={content.approvalNotice}
           onPendingLink={setPendingLink}
         />
+        <RidgeBeaconHorizon
+          discovered={discoveredEggs.includes('beacon')}
+          onDiscover={handleDiscoverEgg}
+        />
       </main>
 
       <Footer siteTitle={content.siteTitle} />
 
-      {/* Fullscreen Lightbox for user-provided screenshots */}
+      {/* Fullscreen Lightbox for field screenshots */}
       <LightboxModal
-        items={GALLERY_MEDIA}
-        activeIndex={lightboxIndex}
+        items={content.gallery}
+        activeIndex={safeLightboxIndex}
         onClose={() => setLightboxIndex(null)}
         onPrev={handlePrevImage}
         onNext={handleNextImage}
@@ -191,7 +249,7 @@ export default function App() {
             ) : (
               <ImagePlaceholder
                 label={selectedEquipment.imageNote}
-                sublabel="Add owner-supplied image asset to replace this placeholder"
+                sublabel="Photo coming soon"
                 aspectClass="aspect-[16/9]"
               />
             )}
@@ -202,7 +260,7 @@ export default function App() {
 
             <div className="border-t border-[#F1F4F7]/10 pt-4">
               <p className="mb-3 font-mono text-xs tracking-[0.08em] text-[#9AA5B1] uppercase">
-                Pending Fields ({selectedEquipment.priceLabel})
+                Details ({selectedEquipment.priceLabel})
               </p>
               <ul className="space-y-2 text-sm text-[#9AA5B1]">
                 {selectedEquipment.details.map((line) => (
@@ -239,7 +297,7 @@ export default function App() {
             ) : (
               <ImagePlaceholder
                 label={selectedNews.imageNeededLabel}
-                sublabel="Editable dispatch banner slot"
+                sublabel="Photo coming soon"
                 aspectClass="aspect-[16/9]"
               />
             )}
@@ -257,30 +315,35 @@ export default function App() {
       <InfoModal
         isOpen={pendingLink !== null}
         title={pendingLink?.title ?? ''}
-        kicker="Official Link Pending"
+        kicker="Link Coming Soon"
         onClose={() => setPendingLink(null)}
       >
         {pendingLink && (
           <div className="space-y-5">
             <p className="text-base leading-relaxed text-[#CFD6DF]">
-              No verified URL has been supplied for{' '}
-              <strong className="font-semibold text-[#F1F4F7]">{pendingLink.title}</strong> yet.
+              The official link for{' '}
+              <strong className="font-semibold text-[#F1F4F7]">{pendingLink.title}</strong> is not
+              available yet.
             </p>
-            <div className="border border-[#F1F4F7]/12 bg-[#0B0D10] p-4 font-mono text-xs text-[#9AA5B1]">
-              {pendingLink.configHint}
-            </div>
             <button
               type="button"
               onClick={() => setPendingLink(null)}
               className="inline-flex min-h-[42px] items-center justify-center bg-[#E8561A] px-6 py-2 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase transition-colors hover:bg-[#F2672E] cursor-pointer"
             >
-              Understood
+              Close
             </button>
           </div>
         )}
       </InfoModal>
 
-      {/* Secret Staff Admin Panel (Ctrl+Alt+A / Cmd+Option+A / Ctrl+Shift+. or 5 rapid logo taps) */}
+      {/* Discovery toast for wilderness easter eggs */}
+      <DiscoveryToast
+        message={toastMessage}
+        foundCount={discoveredEggs.length}
+        totalCount={3}
+      />
+
+      {/* Secret Staff Admin Panel (3 rapid taps on logo/title, or Ctrl+Alt+A / Cmd+Option+A / Ctrl+Shift+.) */}
       <AdminPanel
         isOpen={adminOpen}
         isUnlocked={adminUnlocked}
