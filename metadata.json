@@ -1,0 +1,6 @@
+{
+  "name": "NOT RECOVERED",
+  "description": "Mountain survival and rescue experience on Roblox. Preview website built around owner-supplied gameplay footage and screenshots.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,135 @@
+import { ArrowUpRight, MessageSquare, ShieldAlert } from 'lucide-react';
+import { SITE_CONFIG, type CommunityLink } from '../data/siteContent';
+import { isConfiguredExternalUrl } from '../utils/catalog';
+import { useReveal } from '../hooks/useMotion';
+
+interface CommunitySectionProps {
+  links: CommunityLink[];
+  approvalNotice: string;
+  onPendingLink: (link: CommunityLink) => void;
+}
+
+export function CommunitySection({
+  links,
+  approvalNotice,
+  onPendingLink,
+}: CommunitySectionProps) {
+  const reveal = useReveal<HTMLDivElement>(0.12);
+
+  return (
+    <section
+      id="community"
+      aria-labelledby="community-heading"
+      className="border-t border-[#F1F4F7]/8 bg-[#0E1115] py-20 sm:py-28"
+    >
+      <div
+        ref={reveal.ref}
+        className={`mx-auto max-w-[1320px] px-5 sm:px-8 reveal-item ${
+          reveal.isVisible ? 'is-visible' : ''
+        }`}
+      >
+        <div className="mb-12 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
+          <div className="lg:col-span-7">
+            <p className="mb-2 font-mono text-xs tracking-[0.12em] text-[#E8561A] uppercase">
+              Community
+            </p>
+            <h2
+              id="community-heading"
+              className="font-display text-4xl font-bold tracking-[0.02em] text-[#F1F4F7] sm:text-5xl text-balance"
+            >
+              Connect With the Rescue Team
+            </h2>
+          </div>
+
+          <div className="lg:col-span-5">
+            <p className="text-sm leading-relaxed text-[#9AA5B1] sm:text-base">
+              Launch NOT RECOVERED directly on Roblox or join the official Discord server for update
+              logs and community discussions.
+            </p>
+          </div>
+        </div>
+
+        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
+          {links.map((link) => {
+            const verifiedUrl = isConfiguredExternalUrl(link.url) ? link.url : null;
+            return (
+              <div
+                key={link.id}
+                className="flex flex-col justify-between border border-[#F1F4F7]/12 bg-[#13171D] p-7 sm:p-9 transition-colors duration-200 hover:border-[#F1F4F7]/28"
+              >
+                <div>
+                  <div className="mb-6 flex items-center justify-between gap-4">
+                    {link.id === 'roblox' && SITE_CONFIG.logoAsset ? (
+                      <img
+                        src={SITE_CONFIG.logoAsset}
+                        alt="NOT RECOVERED game logo"
+                        referrerPolicy="no-referrer"
+                        className="h-12 w-12 border border-[#F1F4F7]/18 object-cover object-top"
+                      />
+                    ) : (
+                      <div className="flex h-12 w-12 items-center justify-center border border-[#F1F4F7]/14 bg-[#0B0D10] text-[#E8561A]">
+                        <MessageSquare className="h-5 w-5" aria-hidden="true" />
+                      </div>
+                    )}
+                    <span className="font-mono text-xs text-[#9AA5B1]">
+                      {verifiedUrl ? 'Official Link' : 'Pending Approval'}
+                    </span>
+                  </div>
+
+                  <h3 className="font-display text-3xl font-bold tracking-[0.02em] text-[#F1F4F7]">
+                    {link.title}
+                  </h3>
+                  <p className="mt-1 text-xs font-medium text-[#9AA5B1]">{link.subtitle}</p>
+                  <p className="mt-4 text-sm leading-relaxed text-[#CFD6DF]">{link.description}</p>
+                </div>
+
+                <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#F1F4F7]/8 pt-5">
+                  {verifiedUrl ? (
+                    <a
+                      href={verifiedUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className={`inline-flex min-h-[44px] items-center justify-center gap-2 px-6 py-2.5 text-xs font-semibold tracking-[0.08em] uppercase transition-colors ${
+                        link.id === 'roblox'
+                          ? 'bg-[#E8561A] text-[#F1F4F7] hover:bg-[#F2672E]'
+                          : 'border border-[#F1F4F7]/24 bg-transparent text-[#F1F4F7] hover:border-[#F1F4F7]/55 hover:bg-[#F1F4F7]/8'
+                      }`}
+                    >
+                      <span>{link.buttonLabel}</span>
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </a>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => onPendingLink(link)}
+                      className="inline-flex min-h-[44px] items-center justify-center gap-2 border border-[#F1F4F7]/24 bg-transparent px-6 py-2.5 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase transition-colors hover:border-[#F1F4F7]/55 hover:bg-[#F1F4F7]/8 cursor-pointer"
+                    >
+                      <span>{link.buttonLabel}</span>
+                      <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  )}
+
+                  {verifiedUrl ? (
+                    <span className="max-w-[260px] truncate font-mono text-[11px] text-[#6C7784]">
+                      {verifiedUrl.replace(/^https?:\/\//, '')}
+                    </span>
+                  ) : (
+                    <span className="font-mono text-[11px] text-[#6C7784]">{link.configHint}</span>
+                  )}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+
+        {/* Clean authorization notice */}
+        <div className="mt-8 flex flex-col gap-3 border border-[#F1F4F7]/10 bg-[#111418] p-5 sm:flex-row sm:items-center sm:gap-4">
+          <ShieldAlert className="h-5 w-5 shrink-0 text-[#E8561A]" aria-hidden="true" />
+          <p className="text-sm leading-relaxed text-[#9AA5B1]">
+            <strong className="font-semibold text-[#F1F4F7]">Notice:</strong> {approvalNotice}
+          </p>
+        </div>
+      </div>
+    </section>
+  );
+}
