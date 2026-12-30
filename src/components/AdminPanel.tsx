@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   Check,
   Download,
@@ -55,6 +55,13 @@ export function AdminPanel({
   const [savedToast, setSavedToast] = useState(false);
   const [saveError, setSaveError] = useState('');
   const [confirmReset, setConfirmReset] = useState(false);
+  const bodyRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (bodyRef.current) {
+      bodyRef.current.scrollTop = 0;
+    }
+  }, [tab]);
 
   useEffect(() => {
     if (isOpen) {
@@ -336,11 +343,11 @@ export function AdminPanel({
       onClick={onClose}
     >
       <div
-        className="flex max-h-[92vh] w-full max-w-4xl flex-col border border-[#F1F4F7]/15 bg-[#111418] animate-modal-enter"
+        className="flex max-h-[90dvh] w-full max-w-4xl flex-col overflow-hidden border border-[#F1F4F7]/15 bg-[#111418] animate-modal-enter"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
-        <div className="flex flex-wrap items-center justify-between gap-4 border-b border-[#F1F4F7]/10 px-5 py-4 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-4 border-b border-[#F1F4F7]/10 px-5 py-4 sm:px-6">
           <div className="flex items-center gap-3">
             {SITE_CONFIG.logoAsset && (
               <img
@@ -393,7 +400,11 @@ export function AdminPanel({
         </div>
 
         {/* Tabs */}
-        <div className="flex items-center gap-1 overflow-x-auto border-b border-[#F1F4F7]/10 bg-[#0E1115] px-5 sm:px-6">
+        <div
+          role="tablist"
+          aria-label="Admin sections"
+          className="flex shrink-0 items-center gap-1 overflow-x-auto overflow-y-hidden border-b border-[#F1F4F7]/10 bg-[#0E1115] px-5 sm:px-6"
+        >
           {(
             [
               { id: 'general', label: 'General & Links' },
@@ -407,6 +418,8 @@ export function AdminPanel({
               <button
                 key={item.id}
                 type="button"
+                role="tab"
+                aria-selected={active}
                 onClick={() => setTab(item.id)}
                 className={`border-b-2 px-4 py-3 text-xs font-semibold tracking-[0.04em] uppercase whitespace-nowrap shrink-0 transition-colors cursor-pointer ${
                   active
@@ -421,7 +434,7 @@ export function AdminPanel({
         </div>
 
         {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 sm:p-6">
+        <div ref={bodyRef} className="min-h-0 flex-1 overflow-y-auto overscroll-contain p-5 sm:p-6">
           {tab === 'general' && (
             <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
               <div>
@@ -509,7 +522,7 @@ export function AdminPanel({
                 <button
                   type="button"
                   onClick={addGalleryPhoto}
-                  className="inline-flex h-9 items-center gap-1.5 bg-[#E8561A] px-3.5 text-xs font-semibold text-[#F1F4F7] hover:bg-[#F2672E] cursor-pointer"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 bg-[#E8561A] px-3.5 text-xs font-semibold whitespace-nowrap text-[#F1F4F7] hover:bg-[#F2672E] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Add Photo</span>
@@ -575,7 +588,7 @@ export function AdminPanel({
                 <button
                   type="button"
                   onClick={addEquipmentItem}
-                  className="inline-flex h-9 items-center gap-1.5 bg-[#E8561A] px-3.5 text-xs font-semibold text-[#F1F4F7] hover:bg-[#F2672E] cursor-pointer"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 bg-[#E8561A] px-3.5 text-xs font-semibold whitespace-nowrap text-[#F1F4F7] hover:bg-[#F2672E] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Add Item</span>
@@ -670,7 +683,7 @@ export function AdminPanel({
                 <button
                   type="button"
                   onClick={addNewsEntry}
-                  className="inline-flex h-9 items-center gap-1.5 bg-[#E8561A] px-3.5 text-xs font-semibold text-[#F1F4F7] hover:bg-[#F2672E] cursor-pointer"
+                  className="inline-flex h-9 shrink-0 items-center gap-1.5 bg-[#E8561A] px-3.5 text-xs font-semibold whitespace-nowrap text-[#F1F4F7] hover:bg-[#F2672E] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
                   <span>Add Entry</span>
@@ -767,7 +780,7 @@ export function AdminPanel({
         </div>
 
         {/* Footer action bar */}
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-[#F1F4F7]/10 bg-[#0E1115] px-5 py-3.5 sm:px-6">
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#F1F4F7]/10 bg-[#0E1115] px-5 py-3.5 sm:px-6">
           <div>
             {confirmReset ? (
               <div className="flex items-center gap-2">
