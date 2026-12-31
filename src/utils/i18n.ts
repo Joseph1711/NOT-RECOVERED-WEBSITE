@@ -162,6 +162,11 @@ export const TRANSLATIONS = {
       discordDesc:
         'Join the official NOT RECOVERED Discord server for update logs, community coordination, and development announcements.',
       discordButton: 'Join Official Discord',
+      socialsKicker: 'Official Channels & Creator',
+      socialsTitle: 'Follow NOT RECOVERED',
+      followLabel: 'Follow',
+      ownerProfileTitle: 'Creator Roblox',
+      ownerProfileAction: 'View Profile',
     },
     hub: {
       kicker: 'Player Directory',
@@ -223,6 +228,7 @@ export const TRANSLATIONS = {
       rights: 'All rights reserved.',
       tagline: 'Mountain Survival & Rescue on Roblox',
       newYearButton: 'New Year Cinematic',
+      socialsLabel: 'Follow & Creator',
     },
     newYear: {
       kicker: 'Midnight on the Mountain',
@@ -355,6 +361,11 @@ export const TRANSLATIONS = {
       discordDesc:
         'Únete al servidor oficial de NOT RECOVERED en Discord para notas de actualización, coordinación y anuncios de desarrollo.',
       discordButton: 'Unirme al Discord Oficial',
+      socialsKicker: 'Canales Oficiales y Creador',
+      socialsTitle: 'Sigue a NOT RECOVERED',
+      followLabel: 'Seguir',
+      ownerProfileTitle: 'Roblox del Creador',
+      ownerProfileAction: 'Ver Perfil',
     },
     hub: {
       kicker: 'Directorio de Jugadores',
@@ -416,6 +427,7 @@ export const TRANSLATIONS = {
       rights: 'Todos los derechos reservados.',
       tagline: 'Supervivencia y Rescate en Montaña en Roblox',
       newYearButton: 'Cinemática de Año Nuevo',
+      socialsLabel: 'Redes y Creador',
     },
     newYear: {
       kicker: 'Medianoche en la Montaña',

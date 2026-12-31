@@ -441,3 +441,40 @@ export const COMMUNITY_LINKS: CommunityLink[] = [
     configHint: 'Configure Discord URL in the Staff Admin Panel',
   },
 ];
+
+export type SocialLinkId = 'instagram' | 'tiktok' | 'youtube' | 'owner-roblox';
+
+export interface SocialLink {
+  id: SocialLinkId;
+  label: string;
+  handle: string;
+  url: string;
+}
+
+export const SOCIAL_LINKS: SocialLink[] = [
+  {
+    id: 'instagram',
+    label: 'Instagram',
+    handle: '@notrecoveredofficial',
+    url: 'https://www.instagram.com/notrecoveredofficial?avpt=MW44N3kyZDI5eWF1dw==',
+  },
+  {
+    id: 'tiktok',
+    label: 'TikTok',
+    handle: '@not_recoveredoficial',
+    url: 'https://www.tiktok.com/@not_recoveredoficial',
+  },
+  {
+    id: 'youtube',
+    label: 'YouTube',
+    handle: '@notrecovered',
+    url: 'https://youtube.com/@notrecovered?si=aj4jacwliG8F8ZYS',
+  },
+  {
+    id: 'owner-roblox',
+    label: 'Owner Roblox',
+    handle: 'Roblox ID 939914325',
+    url: 'https://www.roblox.com/users/939914325/profile/',
+  },
+];
+

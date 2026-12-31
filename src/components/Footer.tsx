@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react';
-import { NAV_ITEMS, SITE_CONFIG } from '../data/siteContent';
+import { NAV_ITEMS, SITE_CONFIG, SOCIAL_LINKS } from '../data/siteContent';
 import type { SiteLocale, TranslationPack } from '../utils/i18n';
+import { SocialBrandIcon } from './SocialBrandIcon';
 
 interface FooterProps {
   siteTitle: string;
@@ -84,7 +85,36 @@ export function Footer({
           </div>
         </div>
 
-        <div className="mt-10 flex flex-col gap-2 border-t border-[#F1F4F7]/8 pt-6 text-xs text-[#6C7784] sm:flex-row sm:items-center sm:justify-between">
+        <div className="mt-8 flex flex-col gap-4 border-t border-[#F1F4F7]/8 pt-6 sm:flex-row sm:items-center sm:justify-between">
+          <span className="font-mono text-[11px] tracking-[0.12em] text-[#6C7784] uppercase whitespace-nowrap">
+            {t.socialsLabel}
+          </span>
+          <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
+            {SOCIAL_LINKS.map((social) => {
+              const label =
+                social.id === 'owner-roblox'
+                  ? locale === 'es'
+                    ? 'Roblox del Creador'
+                    : 'Creator Roblox'
+                  : social.label;
+              return (
+                <a
+                  key={social.id}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${label} (${social.handle})`}
+                  className="inline-flex items-center gap-2 text-xs font-medium text-[#9AA5B1] whitespace-nowrap shrink-0 transition-colors hover:text-[#F1F4F7]"
+                >
+                  <SocialBrandIcon id={social.id} className="h-3.5 w-3.5 text-[#E8561A]" />
+                  <span>{label}</span>
+                </a>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="mt-6 flex flex-col gap-2 border-t border-[#F1F4F7]/8 pt-6 text-xs text-[#6C7784] sm:flex-row sm:items-center sm:justify-between">
           <p>
             © {new Date().getFullYear()} {siteTitle}. {t.rights}
           </p>

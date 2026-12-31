@@ -1,8 +1,9 @@
 import { ArrowUpRight, MessageSquare, ShieldAlert } from 'lucide-react';
-import { SITE_CONFIG, type CommunityLink } from '../data/siteContent';
+import { SITE_CONFIG, SOCIAL_LINKS, type CommunityLink } from '../data/siteContent';
 import { isConfiguredExternalUrl } from '../utils/catalog';
 import { useReveal } from '../hooks/useMotion';
 import type { TranslationPack } from '../utils/i18n';
+import { SocialBrandIcon } from './SocialBrandIcon';
 
 interface CommunitySectionProps {
   links: CommunityLink[];
@@ -142,6 +143,64 @@ export function CommunitySection({
               </div>
             );
           })}
+        </div>
+
+        {/* Official social channels & creator Roblox profile */}
+        <div className="mt-10 border-t border-[#F1F4F7]/8 pt-8">
+          <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
+            <h3 className="font-display text-2xl font-bold tracking-[0.02em] text-[#F1F4F7]">
+              {t.socialsTitle}
+            </h3>
+            <p className="font-mono text-[11px] tracking-[0.12em] text-[#9AA5B1] uppercase">
+              {t.socialsKicker}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+            {SOCIAL_LINKS.map((social) => {
+              const isOwner = social.id === 'owner-roblox';
+              const displayLabel = isOwner ? t.ownerProfileTitle : social.label;
+              const actionText = isOwner ? t.ownerProfileAction : t.followLabel;
+              return (
+                <a
+                  key={social.id}
+                  href={social.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  aria-label={`${displayLabel} — ${social.handle}`}
+                  className="group flex flex-col justify-between border border-[#F1F4F7]/12 bg-[#13171D] p-5 transition-colors duration-200 hover:border-[#E8561A]/65 hover:bg-[#171C24]"
+                >
+                  <div className="flex items-center justify-between gap-3">
+                    <div className="flex h-10 w-10 items-center justify-center border border-[#F1F4F7]/12 bg-[#0B0D10] text-[#F1F4F7] transition-colors group-hover:border-[#E8561A]/50 group-hover:text-[#E8561A]">
+                      <SocialBrandIcon id={social.id} className="h-[18px] w-[18px]" />
+                    </div>
+                    <ArrowUpRight
+                      className="h-4 w-4 text-[#6C7784] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#E8561A]"
+                      aria-hidden="true"
+                    />
+                  </div>
+
+                  <div className="mt-5 min-w-0">
+                    <p className="font-display text-xl font-bold tracking-[0.02em] text-[#F1F4F7] whitespace-nowrap">
+                      {displayLabel}
+                    </p>
+                    <p className="mt-0.5 truncate font-mono text-xs text-[#9AA5B1]">
+                      {social.handle}
+                    </p>
+                  </div>
+
+                  <div className="mt-4 flex items-center justify-between border-t border-[#F1F4F7]/8 pt-3">
+                    <span className="text-[11px] font-semibold tracking-[0.08em] text-[#CFD6DF] uppercase whitespace-nowrap group-hover:text-[#E8561A] transition-colors">
+                      {actionText}
+                    </span>
+                    <span className="font-mono text-[10px] tracking-[0.08em] text-[#6C7784] uppercase">
+                      {isOwner ? 'Roblox' : t.officialLink}
+                    </span>
+                  </div>
+                </a>
+              );
+            })}
+          </div>
         </div>
 
         {/* Clean authorization notice */}
