@@ -91,19 +91,20 @@ export function Footer({
           </span>
           <div className="flex flex-wrap items-center gap-x-6 gap-y-2.5">
             {SOCIAL_LINKS.map((social) => {
-              const label =
+              const label = social.label;
+              const ariaLabel =
                 social.id === 'owner-roblox'
-                  ? locale === 'es'
-                    ? 'Roblox del Creador'
-                    : 'Creator Roblox'
-                  : social.label;
+                  ? `Kyrenor (${locale === 'es' ? 'Fundador' : 'Founder'} · Roblox)`
+                  : social.id === 'cm-roblox'
+                    ? 'underdogmen (Community Manager · Roblox)'
+                    : `${social.label} (${social.handle})`;
               return (
                 <a
                   key={social.id}
                   href={social.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${label} (${social.handle})`}
+                  aria-label={ariaLabel}
                   className="inline-flex items-center gap-2 text-xs font-medium text-[#9AA5B1] whitespace-nowrap shrink-0 transition-colors hover:text-[#F1F4F7]"
                 >
                   <SocialBrandIcon id={social.id} className="h-3.5 w-3.5 text-[#E8561A]" />

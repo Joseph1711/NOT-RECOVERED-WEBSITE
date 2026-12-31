@@ -145,7 +145,7 @@ export function CommunitySection({
           })}
         </div>
 
-        {/* Official social channels & creator Roblox profile */}
+        {/* Official social channels & Roblox team profiles */}
         <div className="mt-10 border-t border-[#F1F4F7]/8 pt-8">
           <div className="mb-5 flex flex-wrap items-baseline justify-between gap-2">
             <h3 className="font-display text-2xl font-bold tracking-[0.02em] text-[#F1F4F7]">
@@ -156,46 +156,88 @@ export function CommunitySection({
             </p>
           </div>
 
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-            {SOCIAL_LINKS.map((social) => {
-              const isOwner = social.id === 'owner-roblox';
-              const displayLabel = isOwner ? t.ownerProfileTitle : social.label;
-              const actionText = isOwner ? t.ownerProfileAction : t.followLabel;
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+            {SOCIAL_LINKS.filter((item) => item.group === 'channel').map((social) => (
+              <a
+                key={social.id}
+                href={social.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                aria-label={`${social.label} — ${social.handle}`}
+                className="group flex flex-col justify-between border border-[#F1F4F7]/12 bg-[#13171D] p-5 transition-colors duration-200 hover:border-[#E8561A]/65 hover:bg-[#171C24]"
+              >
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex h-10 w-10 items-center justify-center border border-[#F1F4F7]/12 bg-[#0B0D10] text-[#F1F4F7] transition-colors group-hover:border-[#E8561A]/50 group-hover:text-[#E8561A]">
+                    <SocialBrandIcon id={social.id} className="h-[18px] w-[18px]" />
+                  </div>
+                  <ArrowUpRight
+                    className="h-4 w-4 text-[#6C7784] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#E8561A]"
+                    aria-hidden="true"
+                  />
+                </div>
+
+                <div className="mt-5 min-w-0">
+                  <p className="font-display text-xl font-bold tracking-[0.02em] text-[#F1F4F7] whitespace-nowrap">
+                    {social.label}
+                  </p>
+                  <p className="mt-0.5 truncate font-mono text-xs text-[#9AA5B1]">
+                    {social.handle}
+                  </p>
+                </div>
+
+                <div className="mt-4 flex items-center justify-between border-t border-[#F1F4F7]/8 pt-3">
+                  <span className="text-[11px] font-semibold tracking-[0.08em] text-[#CFD6DF] uppercase whitespace-nowrap group-hover:text-[#E8561A] transition-colors">
+                    {t.followLabel}
+                  </span>
+                  <span className="font-mono text-[10px] tracking-[0.08em] text-[#6C7784] uppercase">
+                    {t.officialLink}
+                  </span>
+                </div>
+              </a>
+            ))}
+          </div>
+
+          <div className="mt-8 mb-4 flex flex-wrap items-baseline justify-between gap-2">
+            <h4 className="font-display text-xl font-bold tracking-[0.02em] text-[#F1F4F7]">
+              {t.teamTitle}
+            </h4>
+            <p className="font-mono text-[11px] tracking-[0.12em] text-[#9AA5B1] uppercase">
+              {t.teamKicker}
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+            {SOCIAL_LINKS.filter((item) => item.group === 'team').map((member) => {
+              const role = member.id === 'owner-roblox' ? t.founderRole : t.cmRole;
               return (
                 <a
-                  key={social.id}
-                  href={social.url}
+                  key={member.id}
+                  href={member.url}
                   target="_blank"
                   rel="noopener noreferrer"
-                  aria-label={`${displayLabel} — ${social.handle}`}
-                  className="group flex flex-col justify-between border border-[#F1F4F7]/12 bg-[#13171D] p-5 transition-colors duration-200 hover:border-[#E8561A]/65 hover:bg-[#171C24]"
+                  aria-label={`${member.label} (${role}) — Roblox`}
+                  className="group flex items-center justify-between gap-4 border border-[#F1F4F7]/12 bg-[#13171D] p-5 transition-colors duration-200 hover:border-[#E8561A]/65 hover:bg-[#171C24]"
                 >
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="flex h-10 w-10 items-center justify-center border border-[#F1F4F7]/12 bg-[#0B0D10] text-[#F1F4F7] transition-colors group-hover:border-[#E8561A]/50 group-hover:text-[#E8561A]">
-                      <SocialBrandIcon id={social.id} className="h-[18px] w-[18px]" />
+                  <div className="flex min-w-0 items-center gap-4">
+                    <div className="flex h-11 w-11 shrink-0 items-center justify-center border border-[#F1F4F7]/12 bg-[#0B0D10] text-[#E8561A] transition-colors group-hover:border-[#E8561A]/55">
+                      <SocialBrandIcon id={member.id} className="h-[19px] w-[19px]" />
                     </div>
+                    <div className="min-w-0">
+                      <p className="font-mono text-[10px] tracking-[0.12em] text-[#E8561A] uppercase whitespace-nowrap">
+                        {role}
+                      </p>
+                      <p className="truncate font-display text-2xl font-bold tracking-[0.02em] text-[#F1F4F7]">
+                        {member.label}
+                      </p>
+                    </div>
+                  </div>
+
+                  <div className="flex shrink-0 items-center gap-2 text-[11px] font-semibold tracking-[0.08em] text-[#CFD6DF] uppercase whitespace-nowrap transition-colors group-hover:text-[#E8561A]">
+                    <span>{t.ownerProfileAction}</span>
                     <ArrowUpRight
                       className="h-4 w-4 text-[#6C7784] transition-transform duration-200 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 group-hover:text-[#E8561A]"
                       aria-hidden="true"
                     />
-                  </div>
-
-                  <div className="mt-5 min-w-0">
-                    <p className="font-display text-xl font-bold tracking-[0.02em] text-[#F1F4F7] whitespace-nowrap">
-                      {displayLabel}
-                    </p>
-                    <p className="mt-0.5 truncate font-mono text-xs text-[#9AA5B1]">
-                      {social.handle}
-                    </p>
-                  </div>
-
-                  <div className="mt-4 flex items-center justify-between border-t border-[#F1F4F7]/8 pt-3">
-                    <span className="text-[11px] font-semibold tracking-[0.08em] text-[#CFD6DF] uppercase whitespace-nowrap group-hover:text-[#E8561A] transition-colors">
-                      {actionText}
-                    </span>
-                    <span className="font-mono text-[10px] tracking-[0.08em] text-[#6C7784] uppercase">
-                      {isOwner ? 'Roblox' : t.officialLink}
-                    </span>
                   </div>
                 </a>
               );

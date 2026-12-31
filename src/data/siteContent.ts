@@ -442,10 +442,13 @@ export const COMMUNITY_LINKS: CommunityLink[] = [
   },
 ];
 
-export type SocialLinkId = 'instagram' | 'tiktok' | 'youtube' | 'owner-roblox';
+export type SocialLinkId = 'instagram' | 'tiktok' | 'youtube' | 'owner-roblox' | 'cm-roblox';
+
+export type SocialLinkGroup = 'channel' | 'team';
 
 export interface SocialLink {
   id: SocialLinkId;
+  group: SocialLinkGroup;
   label: string;
   handle: string;
   url: string;
@@ -454,27 +457,38 @@ export interface SocialLink {
 export const SOCIAL_LINKS: SocialLink[] = [
   {
     id: 'instagram',
+    group: 'channel',
     label: 'Instagram',
     handle: '@notrecoveredofficial',
     url: 'https://www.instagram.com/notrecoveredofficial?avpt=MW44N3kyZDI5eWF1dw==',
   },
   {
     id: 'tiktok',
+    group: 'channel',
     label: 'TikTok',
     handle: '@not_recoveredoficial',
     url: 'https://www.tiktok.com/@not_recoveredoficial',
   },
   {
     id: 'youtube',
+    group: 'channel',
     label: 'YouTube',
     handle: '@notrecovered',
     url: 'https://youtube.com/@notrecovered?si=aj4jacwliG8F8ZYS',
   },
   {
     id: 'owner-roblox',
-    label: 'Owner Roblox',
-    handle: 'Roblox ID 939914325',
+    group: 'team',
+    label: 'Kyrenor',
+    handle: 'Kyrenor · Roblox',
     url: 'https://www.roblox.com/users/939914325/profile/',
+  },
+  {
+    id: 'cm-roblox',
+    group: 'team',
+    label: 'underdogmen',
+    handle: 'underdogmen · Roblox',
+    url: 'https://www.roblox.com/users/4636403866/profile',
   },
 ];
 

@@ -47,6 +47,7 @@ export function SocialBrandIcon({ id, className = 'h-4 w-4' }: SocialBrandIconPr
         </svg>
       );
     case 'owner-roblox':
+    case 'cm-roblox':
       return (
         <svg
           viewBox="0 0 24 24"
