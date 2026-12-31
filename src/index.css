@@ -185,20 +185,20 @@ body {
   background-size: 28px 28px;
 }
 
-/* Subtle wilderness easter egg animations */
+/* Elaborate wilderness easter egg animations (compositor-only: transform + opacity) */
 @keyframes stagCross {
   0% {
-    transform: translate3d(-8vw, 0, 0);
+    transform: translate3d(-14vw, 0, 0);
     opacity: 0;
   }
-  8% {
-    opacity: 0.92;
+  7% {
+    opacity: 0.96;
   }
-  88% {
-    opacity: 0.92;
+  90% {
+    opacity: 0.96;
   }
   100% {
-    transform: translate3d(106vw, 0, 0);
+    transform: translate3d(108vw, 0, 0);
     opacity: 0;
   }
 }
@@ -208,81 +208,488 @@ body {
     transform: translateY(0) rotate(0deg);
   }
   50% {
-    transform: translateY(-2px) rotate(-1deg);
+    transform: translateY(-2.5px) rotate(-0.8deg);
   }
 }
 
-@keyframes flareArc {
-  0%, 58% {
-    opacity: 0;
-    transform: translate3d(0, 14px, 0) scale(0.5);
-  }
-  66% {
-    opacity: 1;
-    transform: translate3d(-4px, -22px, 0) scale(1.1);
-  }
-  80% {
-    opacity: 0.72;
-    transform: translate3d(-10px, -16px, 0) scale(0.9);
-  }
-  100% {
-    opacity: 0;
-    transform: translate3d(-16px, 8px, 0) scale(0.4);
-  }
-}
-
-@keyframes distantWave {
+@keyframes stagHeadBob {
   0%, 100% {
     transform: rotate(0deg);
   }
-  50% {
-    transform: rotate(-8deg);
+  45% {
+    transform: rotate(2.8deg);
+  }
+  75% {
+    transform: rotate(-1.5deg);
   }
 }
 
-@keyframes beaconPulse {
-  0%, 42%, 100% {
-    opacity: 0.25;
+@keyframes legSwingA {
+  0%, 100% {
+    transform: rotate(16deg);
   }
-  50%, 62% {
+  50% {
+    transform: rotate(-18deg);
+  }
+}
+
+@keyframes legSwingB {
+  0%, 100% {
+    transform: rotate(-18deg);
+  }
+  50% {
+    transform: rotate(16deg);
+  }
+}
+
+@keyframes breathPuff {
+  0%, 20% {
+    opacity: 0;
+    transform: translate3d(0, 0, 0) scale(0.5);
+  }
+  38% {
+    opacity: 0.6;
+    transform: translate3d(8px, -4px, 0) scale(1);
+  }
+  75%, 100% {
+    opacity: 0;
+    transform: translate3d(20px, -10px, 0) scale(1.65);
+  }
+}
+
+@keyframes fogDriftSlow {
+  0%, 100% {
+    transform: translate3d(-3%, 0, 0);
+  }
+  50% {
+    transform: translate3d(4%, 0, 0);
+  }
+}
+
+@keyframes fogDriftFast {
+  0%, 100% {
+    transform: translate3d(4%, 0, 0);
+  }
+  50% {
+    transform: translate3d(-5%, 0, 0);
+  }
+}
+
+@keyframes birdsGlide {
+  0% {
+    transform: translate3d(-12vw, 6px, 0);
+    opacity: 0;
+  }
+  12%, 86% {
+    opacity: 0.72;
+  }
+  100% {
+    transform: translate3d(110vw, -10px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes birdWing {
+  0%, 100% {
+    transform: scaleY(1);
+  }
+  50% {
+    transform: scaleY(0.35);
+  }
+}
+
+@keyframes flareCycle {
+  0%, 18% {
+    opacity: 0;
+    transform: translate3d(-50%, 18px, 0) scale(0.45);
+  }
+  26% {
+    opacity: 1;
+    transform: translate3d(-52%, -68px, 0) scale(1.1);
+  }
+  42% {
+    opacity: 0.95;
+    transform: translate3d(-56%, -60px, 0) scale(1);
+  }
+  72% {
+    opacity: 0.72;
+    transform: translate3d(-66%, -24px, 0) scale(0.92);
+  }
+  88%, 100% {
+    opacity: 0;
+    transform: translate3d(-72%, 6px, 0) scale(0.4);
+  }
+}
+
+@keyframes flareBurstNow {
+  0% {
+    opacity: 0.2;
+    transform: translate3d(-50%, 16px, 0) scale(0.6);
+  }
+  24% {
+    opacity: 1;
+    transform: translate3d(-52%, -82px, 0) scale(1.35);
+  }
+  75% {
+    opacity: 0.9;
+    transform: translate3d(-60%, -44px, 0) scale(1.05);
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-66%, -6px, 0) scale(0.5);
+  }
+}
+
+@keyframes flareSkyGlow {
+  0%, 18%, 88%, 100% {
+    opacity: 0.16;
+    transform: scale(0.85);
+  }
+  28%, 54% {
+    opacity: 0.95;
+    transform: scale(1.12);
+  }
+  72% {
+    opacity: 0.48;
+    transform: scale(0.98);
+  }
+}
+
+@keyframes smokeDrift {
+  0% {
+    opacity: 0;
+    transform: translate3d(-50%, 0, 0) scale(0.7);
+  }
+  35% {
+    opacity: 0.55;
+  }
+  100% {
+    opacity: 0;
+    transform: translate3d(-78%, -26px, 0) scale(1.9);
+  }
+}
+
+@keyframes heliFlyby {
+  0% {
+    transform: translate3d(-12vw, 8px, 0);
+    opacity: 0;
+  }
+  10%, 88% {
+    opacity: 0.88;
+  }
+  50% {
+    transform: translate3d(52vw, -6px, 0);
+  }
+  100% {
+    transform: translate3d(112vw, 4px, 0);
+    opacity: 0;
+  }
+}
+
+@keyframes heliBeamSweep {
+  0%, 100% {
+    transform: rotate(-10deg);
+  }
+  50% {
+    transform: rotate(18deg);
+  }
+}
+
+@keyframes rotorSpin {
+  0%, 100% {
+    transform: scaleX(1);
+    opacity: 0.9;
+  }
+  50% {
+    transform: scaleX(0.32);
+    opacity: 0.45;
+  }
+}
+
+@keyframes armWaveLeft {
+  0%, 100% {
+    transform: rotate(-12deg);
+  }
+  50% {
+    transform: rotate(24deg);
+  }
+}
+
+@keyframes armWaveRight {
+  0%, 100% {
+    transform: rotate(14deg);
+  }
+  50% {
+    transform: rotate(-22deg);
+  }
+}
+
+@keyframes headlampSweep {
+  0%, 100% {
+    transform: rotate(-14deg);
+    opacity: 0.45;
+  }
+  50% {
+    transform: rotate(16deg);
+    opacity: 0.85;
+  }
+}
+
+@keyframes windStreak {
+  0% {
+    transform: translate3d(0, -24px, 0) rotate(22deg);
+    opacity: 0;
+  }
+  20%, 75% {
+    opacity: 0.7;
+  }
+  100% {
+    transform: translate3d(-58px, 210px, 0) rotate(22deg);
+    opacity: 0;
+  }
+}
+
+@keyframes emberFlicker {
+  0%, 100% {
+    transform: scale(0.9);
+    opacity: 0.65;
+  }
+  50% {
+    transform: scale(1.28);
     opacity: 1;
   }
 }
 
-@keyframes searchlightSweep {
+/* SOS Morse rhythm: short-short-short, pause, long-long-long */
+@keyframes beaconPulse {
+  0%, 6%, 12%, 18%, 24%, 30%, 54%, 72%, 100% {
+    opacity: 0.25;
+  }
+  3%, 9%, 15% {
+    opacity: 1;
+  }
+  34%, 44%, 58%, 68% {
+    opacity: 1;
+  }
+}
+
+@keyframes radioRing {
+  0% {
+    transform: translate(-50%, -50%) scale(0.25);
+    opacity: 0.85;
+  }
+  75%, 100% {
+    transform: translate(-50%, -50%) scale(2.8);
+    opacity: 0;
+  }
+}
+
+@keyframes pingBurst {
+  0% {
+    transform: translate(-50%, -50%) scale(0.3);
+    opacity: 0.95;
+  }
+  100% {
+    transform: translate(-50%, -50%) scale(2.6);
+    opacity: 0;
+  }
+}
+
+@keyframes searchlightSweepMain {
   0%, 100% {
-    transform: rotate(-16deg);
-    opacity: 0.35;
+    transform: rotate(-18deg);
+    opacity: 0.4;
   }
   50% {
-    transform: rotate(12deg);
-    opacity: 0.75;
+    transform: rotate(10deg);
+    opacity: 0.88;
+  }
+}
+
+@keyframes searchlightSweepAlt {
+  0%, 100% {
+    transform: rotate(14deg);
+    opacity: 0.25;
+  }
+  50% {
+    transform: rotate(-16deg);
+    opacity: 0.62;
+  }
+}
+
+@keyframes auroraShift {
+  0%, 100% {
+    transform: translate3d(-4%, 0, 0) scaleX(0.95);
+    opacity: 0.55;
+  }
+  50% {
+    transform: translate3d(8%, 4px, 0) scaleX(1.08);
+    opacity: 0.95;
+  }
+}
+
+@keyframes cabinGlow {
+  0%, 100% {
+    opacity: 0.62;
+  }
+  50% {
+    opacity: 0.95;
   }
 }
 
 .easter-stag {
-  animation: stagCross 34s linear 1.5s infinite;
+  animation: stagCross 34s linear 0.6s infinite;
 }
 
 .easter-stag-stride {
-  animation: stagStride 1.15s ease-in-out infinite;
+  animation: stagStride 0.9s ease-in-out infinite;
 }
 
-.easter-flare {
-  animation: flareArc 9s ease-out infinite;
+.easter-fawn-stride {
+  animation: stagStride 0.72s ease-in-out 0.2s infinite;
 }
 
-.easter-wave {
-  transform-origin: center;
-  animation: distantWave 2.2s ease-in-out infinite;
+.easter-stag-head {
+  animation: stagHeadBob 3.8s ease-in-out infinite;
+}
+
+.easter-leg-a {
+  animation: legSwingA 0.9s ease-in-out infinite;
+}
+
+.easter-leg-b {
+  animation: legSwingB 0.9s ease-in-out infinite;
+}
+
+.easter-breath {
+  animation: breathPuff 3.4s ease-out infinite;
+}
+
+.easter-breath-delay {
+  animation: breathPuff 3.4s ease-out 0.45s infinite;
+}
+
+.easter-fog-slow {
+  animation: fogDriftSlow 20s ease-in-out infinite;
+}
+
+.easter-fog-fast {
+  animation: fogDriftFast 14s ease-in-out infinite;
+}
+
+.easter-birds {
+  animation: birdsGlide 28s linear 2s infinite;
+}
+
+.easter-wing {
+  animation: birdWing 0.85s ease-in-out infinite;
+}
+
+.easter-wing-delay {
+  animation: birdWing 0.9s ease-in-out 0.25s infinite;
+}
+
+.easter-moon-glow {
+  animation: auroraShift 16s ease-in-out infinite;
+}
+
+.easter-flare-cycle {
+  animation: flareCycle 8.5s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.easter-flare-burst {
+  animation: flareBurstNow 1.9s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.easter-flare-sky-glow {
+  animation: flareSkyGlow 8.5s ease-in-out infinite;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+}
+
+.easter-smoke-puff {
+  animation: smokeDrift 2.2s ease-out infinite;
+}
+
+.easter-smoke-puff-delay {
+  animation: smokeDrift 2.6s ease-out 0.5s infinite;
+}
+
+.easter-heli {
+  animation: heliFlyby 24s linear 1s infinite;
+}
+
+.easter-heli-beam {
+  animation: heliBeamSweep 5.4s ease-in-out infinite;
+}
+
+.easter-rotor {
+  animation: rotorSpin 0.14s linear infinite;
+}
+
+.easter-heli-strobe {
+  animation: beaconPulse 2.4s steps(2, end) infinite;
+}
+
+.easter-heli-strobe-delay {
+  animation: beaconPulse 2.4s steps(2, end) 1.2s infinite;
+}
+
+.easter-arm-left {
+  animation: armWaveLeft 1.15s ease-in-out infinite;
+}
+
+.easter-arm-right {
+  animation: armWaveRight 1.15s ease-in-out infinite;
+}
+
+.easter-flare-hand {
+  animation: emberFlicker 0.65s ease-in-out infinite;
+}
+
+.easter-headlamp {
+  animation: headlampSweep 2.6s ease-in-out infinite;
+}
+
+.easter-wind-streak {
+  animation-name: windStreak;
+  animation-timing-function: linear;
+  animation-iteration-count: infinite;
+}
+
+.easter-ember {
+  animation: emberFlicker 1.1s ease-in-out infinite;
 }
 
 .easter-beacon {
-  animation: beaconPulse 4.2s ease-in-out infinite;
+  animation: beaconPulse 4.6s ease-in-out infinite;
 }
 
-.easter-beam {
-  animation: searchlightSweep 11s ease-in-out infinite;
+.easter-radio-ring {
+  animation: radioRing 3.6s ease-out infinite;
+}
+
+.easter-radio-ring-delay {
+  animation: radioRing 3.6s ease-out 1.2s infinite;
+}
+
+.easter-beam-main {
+  animation: searchlightSweepMain 9.5s ease-in-out infinite;
+}
+
+.easter-beam-secondary {
+  animation: searchlightSweepAlt 12s ease-in-out infinite;
+}
+
+.easter-aurora {
+  animation: auroraShift 18s ease-in-out infinite;
+}
+
+.easter-cabin-glow {
+  animation: cabinGlow 3.2s ease-in-out infinite;
+}
+
+.easter-ping {
+  animation: pingBurst 1.3s var(--ease-out-expo) forwards;
 }
 
 /* New Year mountain waterfall cinematic animations */
@@ -357,10 +764,42 @@ body {
   .animate-line-expand,
   .easter-stag,
   .easter-stag-stride,
-  .easter-flare,
-  .easter-wave,
+  .easter-fawn-stride,
+  .easter-stag-head,
+  .easter-leg-a,
+  .easter-leg-b,
+  .easter-breath,
+  .easter-breath-delay,
+  .easter-fog-slow,
+  .easter-fog-fast,
+  .easter-birds,
+  .easter-wing,
+  .easter-wing-delay,
+  .easter-moon-glow,
+  .easter-flare-cycle,
+  .easter-flare-burst,
+  .easter-flare-sky-glow,
+  .easter-smoke-puff,
+  .easter-smoke-puff-delay,
+  .easter-heli,
+  .easter-heli-beam,
+  .easter-rotor,
+  .easter-heli-strobe,
+  .easter-heli-strobe-delay,
+  .easter-arm-left,
+  .easter-arm-right,
+  .easter-flare-hand,
+  .easter-headlamp,
+  .easter-wind-streak,
+  .easter-ember,
   .easter-beacon,
-  .easter-beam,
+  .easter-radio-ring,
+  .easter-radio-ring-delay,
+  .easter-beam-main,
+  .easter-beam-secondary,
+  .easter-aurora,
+  .easter-cabin-glow,
+  .easter-ping,
   .ny-waterfall-flow,
   .ny-waterfall-flow-delay,
   .ny-mist-pulse,

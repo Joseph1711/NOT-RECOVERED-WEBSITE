@@ -312,6 +312,7 @@ export default function App() {
         <DeerCrossingHorizon
           discovered={discoveredEggs.includes('stag')}
           onDiscover={handleDiscoverEgg}
+          locale={locale}
         />
         <AboutSection t={t.about} />
         <EquipmentSection
@@ -322,6 +323,7 @@ export default function App() {
         <DistantDistressHorizon
           discovered={discoveredEggs.includes('flare')}
           onDiscover={handleDiscoverEgg}
+          locale={locale}
         />
         <NewsSection entries={content.news} onSelectNews={setSelectedNews} t={t.news} />
         <CommunitySection
@@ -349,6 +351,7 @@ export default function App() {
         <RidgeBeaconHorizon
           discovered={discoveredEggs.includes('beacon')}
           onDiscover={handleDiscoverEgg}
+          locale={locale}
         />
       </main>
 
@@ -488,6 +491,7 @@ export default function App() {
         message={toastMessage}
         foundCount={discoveredEggs.length}
         totalCount={3}
+        locale={locale}
       />
 
       {/* Secret Staff Admin Panel (3 rapid taps on logo/title, or Ctrl+Alt+A / Cmd+Option+A / Ctrl+Shift+.) */}
