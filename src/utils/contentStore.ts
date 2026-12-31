@@ -16,6 +16,9 @@ export interface HeroVideoItem {
   src: string;
   fallbackSrc?: string;
   posterSrc?: string;
+  mimeType?: string;
+  fileName?: string;
+  fileSize?: number;
 }
 
 export interface EditableContentState {

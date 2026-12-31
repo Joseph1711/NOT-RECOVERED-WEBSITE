@@ -15,6 +15,8 @@ import {
   saveEditableContent,
   type EditableContentState,
 } from './utils/contentStore';
+import { clearAllVideoBlobs, pruneUnusedVideoBlobs } from './utils/videoStore';
+import { extractVideoBlobId } from './utils/videoValidation';
 import { useActiveSection, useScrollProgress } from './hooks/useMotion';
 import { Navbar } from './components/Navbar';
 import { HeroVideoSection } from './components/HeroVideoSection';
@@ -249,12 +251,19 @@ export default function App() {
     const result = saveEditableContent(next);
     if (result.ok) {
       setContent(next);
+      const keepIds = new Set(
+        next.heroVideos
+          .map((v) => extractVideoBlobId(v.src))
+          .filter((id): id is string => id !== null)
+      );
+      void pruneUnusedVideoBlobs(keepIds);
     }
     return result;
   }, []);
 
   const handleResetContent = useCallback(() => {
     clearEditableContent();
+    void clearAllVideoBlobs();
     setContent(getDefaultEditableContent());
   }, []);
 

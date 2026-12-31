@@ -14,6 +14,7 @@ import { SITE_CONFIG } from '../data/siteContent';
 import { isConfiguredExternalUrl, formatVideoTime, wrapIndex } from '../utils/catalog';
 import type { HeroVideoItem } from '../utils/contentStore';
 import type { TranslationPack } from '../utils/i18n';
+import { useResolvedVideoSrc } from '../hooks/useResolvedVideoSrc';
 import { SnowCanvas } from './SnowCanvas';
 
 const VOLUME_STORAGE_KEY = 'not-recovered-video-volume';
@@ -63,12 +64,13 @@ export function HeroVideoSection({
   const safeIndex = videos.length > 0 ? Math.min(activeIndex, videos.length - 1) : 0;
   const activeVideo = videos.length > 0 ? videos[safeIndex] : null;
   const hasMultipleVideos = videos.length > 1;
+  const resolvedVideo = useResolvedVideoSrc(activeVideo?.src);
 
   useEffect(() => {
     setCurrentTime(0);
     setDuration(0);
     const video = videoRef.current;
-    if (!video || !activeVideo) return;
+    if (!video || !activeVideo || !resolvedVideo.url) return;
     video.volume = volume;
     video.muted = isMuted;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -83,7 +85,7 @@ export function HeroVideoSection({
       playPromise.catch(() => setIsPlaying(false));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [activeVideo?.id, activeVideo?.src]);
+  }, [activeVideo?.id, resolvedVideo.url]);
 
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -195,9 +197,9 @@ export function HeroVideoSection({
         className="absolute inset-0 will-change-transform animate-hero-fade"
         style={{ transform: `translate3d(0, ${parallaxY}px, 0) scale(1.04)` }}
       >
-        {activeVideo ? (
+        {activeVideo && resolvedVideo.url ? (
           <video
-            key={activeVideo.id}
+            key={`${activeVideo.id}-${resolvedVideo.url}`}
             ref={videoRef}
             autoPlay
             loop={!hasMultipleVideos}
@@ -220,14 +222,14 @@ export function HeroVideoSection({
             }}
             className="h-full w-full object-cover object-center"
           >
-            <source src={activeVideo.src} type="video/mp4" />
+            <source src={resolvedVideo.url} />
             {activeVideo.fallbackSrc && (
               <source src={activeVideo.fallbackSrc} type="video/quicktime" />
             )}
           </video>
         ) : (
           <img
-            src={SITE_CONFIG.heroVideo.posterSrc}
+            src={activeVideo?.posterSrc || SITE_CONFIG.heroVideo.posterSrc}
             alt="NOT RECOVERED mountain backdrop"
             referrerPolicy="no-referrer"
             className="h-full w-full object-cover object-center"
