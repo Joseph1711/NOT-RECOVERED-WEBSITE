@@ -418,6 +418,7 @@ export default function App() {
         onLock={handleLockAdmin}
         onSave={handleSaveContent}
         onReset={handleResetContent}
+        onFactionsChanged={() => void fetchHubCommunities(hubCategory, hubSearch)}
       />
 
       {/* Community Hub Modals */}

@@ -1,9 +1,6 @@
 export const COMMUNITY_CATEGORIES = [
   'Roleplay',
-  'Military',
-  'Rescue',
-  'Survival',
-  'Events',
+  'Casual',
   'Content',
   'Other',
 ] as const;
@@ -29,15 +26,15 @@ export interface PublicCommunity {
 }
 
 export interface CommunityInput {
-  name: string;
-  description: string;
-  category: string;
+  name?: string;
+  description?: string;
+  category?: string;
   logoDataUrl?: string | null;
   discordUrl: string;
   robloxUrl?: string | null;
   websiteUrl?: string | null;
   socialUrl?: string | null;
-  ownerName: string;
+  ownerName?: string;
 }
 
 export interface ValidationResult<T> {
@@ -53,7 +50,14 @@ export interface ValidationError {
 
 const MAX_LOGO_BYTES = 450_000;
 const ALLOWED_DATA_IMAGE_RE = /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/;
-const DISCORD_HOSTS = new Set(['discord.gg', 'www.discord.gg', 'discord.com', 'www.discord.com', 'discordapp.com', 'www.discordapp.com']);
+const DISCORD_HOSTS = new Set([
+  'discord.gg',
+  'www.discord.gg',
+  'discord.com',
+  'www.discord.com',
+  'discordapp.com',
+  'www.discordapp.com',
+]);
 
 export function isSafeHttpUrl(raw: string): boolean {
   try {
@@ -171,29 +175,30 @@ export function validateCommunityInput(
 ): ValidationResult<SanitizedCommunityData> | ValidationError {
   const fieldErrors: Record<string, string> = {};
 
-  const name = (input.name ?? '').trim();
-  if (name.length < 3 || name.length > 80) {
-    fieldErrors.name = 'Community name must be between 3 and 80 characters.';
+  // Only Discord invite link is required
+  const discord = validateDiscordInviteUrl(input.discordUrl);
+  if (!discord.valid) {
+    fieldErrors.discordUrl = 'Enter a valid https://discord.gg/... or https://discord.com/invite/... link.';
+  }
+
+  const rawName = (input.name ?? '').trim();
+  if (rawName.length > 80) {
+    fieldErrors.name = 'Faction name must be 80 characters or fewer.';
   }
 
   const description = (input.description ?? '').trim();
-  if (description.length < 15 || description.length > 500) {
-    fieldErrors.description = 'Description must be between 15 and 500 characters.';
+  if (description.length > 500) {
+    fieldErrors.description = 'Description must be 500 characters or fewer.';
   }
 
-  const category = (input.category ?? '').trim();
-  if (!isValidCommunityCategory(category)) {
+  const rawCategory = (input.category ?? '').trim();
+  if (rawCategory && !isValidCommunityCategory(rawCategory)) {
     fieldErrors.category = 'Please choose a valid category.';
   }
 
   const ownerName = (input.ownerName ?? '').trim();
-  if (ownerName.length < 2 || ownerName.length > 60) {
-    fieldErrors.ownerName = 'Owner name must be between 2 and 60 characters.';
-  }
-
-  const discord = validateDiscordInviteUrl(input.discordUrl);
-  if (!discord.valid) {
-    fieldErrors.discordUrl = 'Enter a valid https://discord.gg/... or https://discord.com/invite/... link.';
+  if (ownerName.length > 60) {
+    fieldErrors.ownerName = 'Owner name must be 60 characters or fewer.';
   }
 
   const roblox = normalizeOptionalHttpsUrl(input.robloxUrl);
@@ -227,9 +232,9 @@ export function validateCommunityInput(
   return {
     ok: true,
     data: {
-      name,
+      name: rawName || 'Community Faction',
       description,
-      category: category as CommunityCategory,
+      category: (rawCategory ? rawCategory : 'Other') as CommunityCategory,
       logoDataUrl: logo.value,
       discordUrl: discord.value,
       robloxUrl: roblox.value,

@@ -1,9 +1,42 @@
 import { supabase } from './supabase';
 import type {
   CommunityCategory,
+  CommunityStatus,
   PublicCommunity,
   SanitizedCommunityData,
 } from '../utils/communityValidation';
+
+export interface StaffCommunityRow {
+  id: number;
+  name: string;
+  description: string;
+  category: string;
+  logoDataUrl: string | null;
+  discordUrl: string;
+  robloxUrl: string | null;
+  websiteUrl: string | null;
+  socialUrl: string | null;
+  ownerName: string;
+  status: string;
+  reviewNote: string | null;
+  createdAt: string;
+}
+
+export interface StaffOwnershipRequestRow {
+  id: number;
+  communityId: number;
+  communityName: string;
+  requesterName: string;
+  proofNote: string;
+  status: string;
+  reviewNote: string | null;
+  createdAt: string;
+}
+
+export interface StaffHubData {
+  communities: StaffCommunityRow[];
+  ownershipRequests: StaffOwnershipRequestRow[];
+}
 
 function getClient() {
   if (!supabase) {
@@ -38,7 +71,7 @@ export function markClientSubmitTime(): void {
 function mapPublicCommunity(row: Record<string, unknown>): PublicCommunity {
   return {
     id: Number(row.id),
-    name: String(row.name ?? ''),
+    name: String(row.name ?? 'Community Faction'),
     description: String(row.description ?? ''),
     category: String(row.category ?? 'Other') as CommunityCategory,
     logoDataUrl: (row.logo_data_url as string | null) ?? null,
@@ -47,7 +80,7 @@ function mapPublicCommunity(row: Record<string, unknown>): PublicCommunity {
     websiteUrl: (row.website_url as string | null) ?? null,
     socialUrl: (row.social_url as string | null) ?? null,
     ownerName: String(row.owner_name ?? ''),
-    hasVerifiedOwner: Boolean(row.verified_owner),
+    hasVerifiedOwner: false,
     createdAt: String(row.created_at ?? ''),
     updatedAt: String(row.updated_at ?? ''),
   };
@@ -108,7 +141,7 @@ export async function submitCommunityListing(data: SanitizedCommunityData): Prom
   });
 
   if (error) {
-    throw new Error('Could not submit your community. Please check your details and try again.');
+    throw new Error('Could not submit your faction. Please check your Discord link and try again.');
   }
   markClientSubmitTime();
 }
@@ -129,4 +162,104 @@ export async function submitOwnershipRequest(input: {
     throw new Error('Could not submit your request. Please try again.');
   }
   markClientSubmitTime();
+}
+
+function formatRpcError(message: string): string {
+  const lower = message.toLowerCase();
+  if (lower.includes('invalid staff passphrase')) {
+    return 'Incorrect database staff passphrase. Make sure it matches what you set in supabase/schema.sql.';
+  }
+  if (lower.includes('could not find the function') || lower.includes('404')) {
+    return 'Moderation functions are not installed yet. Run the updated supabase/schema.sql in Supabase SQL Editor.';
+  }
+  return 'Could not reach the moderation queue right now.';
+}
+
+export async function fetchStaffFactions(passphrase: string): Promise<StaffHubData> {
+  const client = getClient();
+  const { data, error } = await client.rpc('staff_list_community_hub', {
+    p_passphrase: passphrase,
+  });
+  if (error) {
+    throw new Error(formatRpcError(error.message));
+  }
+  const payload = (data ?? {}) as {
+    communities?: Array<Record<string, unknown>>;
+    ownership_requests?: Array<Record<string, unknown>>;
+  };
+
+  return {
+    communities: (payload.communities ?? []).map((row) => ({
+      id: Number(row.id),
+      name: String(row.name ?? 'Community Faction'),
+      description: String(row.description ?? ''),
+      category: String(row.category ?? 'Other'),
+      logoDataUrl: (row.logo_data_url as string | null) ?? null,
+      discordUrl: String(row.discord_url ?? ''),
+      robloxUrl: (row.roblox_url as string | null) ?? null,
+      websiteUrl: (row.website_url as string | null) ?? null,
+      socialUrl: (row.social_url as string | null) ?? null,
+      ownerName: String(row.owner_name ?? ''),
+      status: String(row.status ?? 'pending'),
+      reviewNote: (row.review_note as string | null) ?? null,
+      createdAt: String(row.created_at ?? ''),
+    })),
+    ownershipRequests: (payload.ownership_requests ?? []).map((row) => ({
+      id: Number(row.id),
+      communityId: Number(row.community_id),
+      communityName: String(row.community_name ?? 'Community Faction'),
+      requesterName: String(row.requester_name ?? ''),
+      proofNote: String(row.proof_note ?? ''),
+      status: String(row.status ?? 'pending'),
+      reviewNote: (row.review_note as string | null) ?? null,
+      createdAt: String(row.created_at ?? ''),
+    })),
+  };
+}
+
+export async function staffUpdateFactionStatus(
+  passphrase: string,
+  id: number,
+  status: CommunityStatus,
+  reviewNote?: string
+): Promise<void> {
+  const client = getClient();
+  const { error } = await client.rpc('staff_update_community_status', {
+    p_passphrase: passphrase,
+    p_id: id,
+    p_status: status,
+    p_review_note: (reviewNote ?? '').trim() || null,
+  });
+  if (error) {
+    throw new Error(formatRpcError(error.message));
+  }
+}
+
+export async function staffDeleteFaction(passphrase: string, id: number): Promise<void> {
+  const client = getClient();
+  const { error } = await client.rpc('staff_delete_community', {
+    p_passphrase: passphrase,
+    p_id: id,
+  });
+  if (error) {
+    throw new Error(formatRpcError(error.message));
+  }
+}
+
+export async function staffReviewRequest(
+  passphrase: string,
+  id: number,
+  status: CommunityStatus,
+  reviewNote?: string
+): Promise<void> {
+  const client = getClient();
+  const { error } = await client.rpc('staff_review_ownership_request', {
+    p_passphrase: passphrase,
+    p_id: id,
+    p_status: status,
+    p_review_note: (reviewNote ?? '').trim() || null,
+  });
+  if (error) {
+    throw new Error(formatRpcError(error.message));
+  }
 }

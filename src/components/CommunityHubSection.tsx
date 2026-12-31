@@ -67,9 +67,8 @@ export function CommunityHubSection({
               Community Hub
             </h2>
             <p className="text-base leading-relaxed text-[#9AA5B1]">
-              Discover player-run roleplay divisions, rescue squads, military units, and event
-              groups across NOT RECOVERED. Every listing is reviewed by our team before it goes
-              live.
+              Discover player-run roleplay, casual, content, and other community groups across NOT
+              RECOVERED. Every listing is reviewed by our team before it goes live.
             </p>
           </div>
 
@@ -258,12 +257,18 @@ export function CommunityHubSection({
                       <h3 className="font-display text-2xl font-bold tracking-tight text-[#F1F4F7]">
                         {community.name}
                       </h3>
-                      <p className="mt-1 font-mono text-[11px] text-[#9AA5B1]">
-                        Led by {community.ownerName}
-                      </p>
-                      <p className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-[#CFD6DF]">
-                        {community.description}
-                      </p>
+                      {community.ownerName.trim() && (
+                        <p className="mt-1 font-mono text-[11px] text-[#9AA5B1]">
+                          Led by {community.ownerName}
+                        </p>
+                      )}
+                      {community.description.trim() ? (
+                        <p className="mt-3 line-clamp-3 flex-1 text-sm leading-relaxed text-[#CFD6DF]">
+                          {community.description}
+                        </p>
+                      ) : (
+                        <div className="flex-1" />
+                      )}
 
                       <div className="mt-5 flex flex-wrap items-center gap-2">
                         {isSafeHttpUrl(community.discordUrl) && (

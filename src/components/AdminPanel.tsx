@@ -21,6 +21,7 @@ import {
 import { verifyAdminPassphrase } from '../utils/adminAuth';
 import type { EditableContentState } from '../utils/contentStore';
 import { AdminImageUploader } from './AdminImageUploader';
+import { AdminFactionsTab } from './AdminFactionsTab';
 
 interface AdminPanelProps {
   isOpen: boolean;
@@ -31,9 +32,10 @@ interface AdminPanelProps {
   onLock: () => void;
   onSave: (next: EditableContentState) => { ok: boolean; error?: string };
   onReset: () => void;
+  onFactionsChanged?: () => void;
 }
 
-type AdminTab = 'general' | 'gallery' | 'equipment' | 'news';
+type AdminTab = 'general' | 'gallery' | 'equipment' | 'news' | 'factions';
 
 export function AdminPanel({
   isOpen,
@@ -44,8 +46,10 @@ export function AdminPanel({
   onLock,
   onSave,
   onReset,
+  onFactionsChanged,
 }: AdminPanelProps) {
   const [passphrase, setPassphrase] = useState('');
+  const [sessionPassphrase, setSessionPassphrase] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [authError, setAuthError] = useState('');
   const [checking, setChecking] = useState(false);
@@ -101,6 +105,7 @@ export function AdminPanel({
     try {
       const ok = await verifyAdminPassphrase(passphrase);
       if (ok) {
+        setSessionPassphrase(passphrase);
         setPassphrase('');
         onUnlock();
       } else {
@@ -381,7 +386,10 @@ export function AdminPanel({
 
             <button
               type="button"
-              onClick={onLock}
+              onClick={() => {
+                setSessionPassphrase('');
+                onLock();
+              }}
               className="inline-flex h-9 items-center gap-1.5 border border-[#F1F4F7]/16 px-3 text-xs font-medium text-[#CFD6DF] transition-colors hover:border-[#E8561A] hover:text-[#E8561A] cursor-pointer"
             >
               <Lock className="h-3.5 w-3.5" aria-hidden="true" />
@@ -411,6 +419,7 @@ export function AdminPanel({
               { id: 'gallery', label: `Gallery (${draft.gallery.length})` },
               { id: 'equipment', label: `Equipment (${draft.equipment.length})` },
               { id: 'news', label: `News (${draft.news.length})` },
+              { id: 'factions', label: 'Factions' },
             ] as const
           ).map((item) => {
             const active = tab === item.id;
@@ -777,9 +786,17 @@ export function AdminPanel({
               ))}
             </div>
           )}
+          {tab === 'factions' && (
+            <AdminFactionsTab
+              staffPassphrase={sessionPassphrase}
+              onPassphraseVerified={setSessionPassphrase}
+              onFactionsChanged={onFactionsChanged}
+            />
+          )}
         </div>
 
         {/* Footer action bar */}
+        {tab !== 'factions' && (
         <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#F1F4F7]/10 bg-[#0E1115] px-5 py-3.5 sm:px-6">
           <div>
             {confirmReset ? (
@@ -832,6 +849,7 @@ export function AdminPanel({
             </button>
           </div>
         </div>
+        )}
       </div>
     </div>
   );

@@ -25,23 +25,25 @@ test('validateLogoSource allows empty, https URLs, and safe small data URLs', ()
   assert.equal(validateLogoSource('http://example.com/logo.png').valid, false);
 });
 
-test('validateCommunityInput enforces lengths, categories, and safe links', () => {
-  const valid = validateCommunityInput({
-    name: 'Alpine Search Squad',
-    description: 'Dedicated mountain rescue roleplay unit operating weekly patrols.',
-    category: 'Rescue',
+test('validateCommunityInput requires only Discord link and validates optional fields when provided', () => {
+  const discordOnly = validateCommunityInput({
     discordUrl: 'https://discord.gg/alpinesquad',
-    robloxUrl: 'https://www.roblox.com/groups/12345',
-    ownerName: 'RangerAlex',
   });
-  assert.equal(valid.ok, true);
+  assert.equal(discordOnly.ok, true);
+  if (discordOnly.ok) {
+    assert.equal(discordOnly.data.name, 'Community Faction');
+    assert.equal(discordOnly.data.category, 'Other');
+    assert.equal(discordOnly.data.description, '');
+    assert.equal(discordOnly.data.ownerName, '');
+  }
 
   const invalid = validateCommunityInput({
-    name: 'A',
-    description: 'Too short',
+    name: 'A'.repeat(85),
+    description: 'B'.repeat(510),
     category: 'InvalidCat',
     discordUrl: 'https://notdiscord.com/x',
-    ownerName: 'X',
+    ownerName: 'C'.repeat(65),
+    robloxUrl: 'http://insecure.example',
   });
   assert.equal(invalid.ok, false);
   if (!invalid.ok) {
@@ -50,6 +52,23 @@ test('validateCommunityInput enforces lengths, categories, and safe links', () =
     assert.ok(invalid.fieldErrors.category);
     assert.ok(invalid.fieldErrors.discordUrl);
     assert.ok(invalid.fieldErrors.ownerName);
+    assert.ok(invalid.fieldErrors.robloxUrl);
+  }
+
+  for (const cat of ['Roleplay', 'Casual', 'Content', 'Other']) {
+    const res = validateCommunityInput({
+      discordUrl: 'https://discord.gg/alpinesquad',
+      category: cat,
+    });
+    assert.equal(res.ok, true, `Expected category ${cat} to be allowed`);
+  }
+
+  for (const removed of ['Military', 'Rescue', 'Survival', 'Events']) {
+    const res = validateCommunityInput({
+      discordUrl: 'https://discord.gg/alpinesquad',
+      category: removed,
+    });
+    assert.equal(res.ok, false, `Expected removed category ${removed} to be rejected`);
   }
 });
 
