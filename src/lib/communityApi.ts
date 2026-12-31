@@ -1,6 +1,7 @@
 import { supabase } from './supabase';
 import type {
   CommunityCategory,
+  CommunityLanguage,
   CommunityStatus,
   PublicCommunity,
   SanitizedCommunityData,
@@ -11,6 +12,7 @@ export interface StaffCommunityRow {
   name: string;
   description: string;
   category: string;
+  language: string;
   logoDataUrl: string | null;
   discordUrl: string;
   robloxUrl: string | null;
@@ -74,6 +76,7 @@ function mapPublicCommunity(row: Record<string, unknown>): PublicCommunity {
     name: String(row.name ?? 'Community Faction'),
     description: String(row.description ?? ''),
     category: String(row.category ?? 'Other') as CommunityCategory,
+    language: String(row.language ?? 'English') as CommunityLanguage,
     logoDataUrl: (row.logo_data_url as string | null) ?? null,
     discordUrl: String(row.discord_url ?? ''),
     robloxUrl: (row.roblox_url as string | null) ?? null,
@@ -88,13 +91,14 @@ function mapPublicCommunity(row: Record<string, unknown>): PublicCommunity {
 
 export async function fetchApprovedCommunities(options: {
   category?: 'All' | CommunityCategory;
+  language?: 'All' | CommunityLanguage;
   query?: string;
 }): Promise<PublicCommunity[]> {
   const client = getClient();
   let req = client
     .from('communities')
     .select(
-      'id, name, description, category, logo_data_url, discord_url, roblox_url, website_url, social_url, owner_name, created_at, updated_at'
+      'id, name, description, category, language, logo_data_url, discord_url, roblox_url, website_url, social_url, owner_name, created_at, updated_at'
     )
     .eq('status', 'approved')
     .order('created_at', { ascending: false })
@@ -103,9 +107,15 @@ export async function fetchApprovedCommunities(options: {
   if (options.category && options.category !== 'All') {
     req = req.eq('category', options.category);
   }
+  if (options.language && options.language !== 'All') {
+    req = req.eq('language', options.language);
+  }
 
   const { data, error } = await req;
   if (error) {
+    if (error.code === '42501') {
+      throw new Error('Database permissions are not enabled yet. Run the GRANT SQL in Supabase SQL Editor.');
+    }
     throw new Error('Could not load approved communities. Please try again.');
   }
 
@@ -120,7 +130,8 @@ export async function fetchApprovedCommunities(options: {
       c.name.toLowerCase().includes(q) ||
       c.description.toLowerCase().includes(q) ||
       c.ownerName.toLowerCase().includes(q) ||
-      c.category.toLowerCase().includes(q)
+      c.category.toLowerCase().includes(q) ||
+      c.language.toLowerCase().includes(q)
   );
 }
 
@@ -130,6 +141,7 @@ export async function submitCommunityListing(data: SanitizedCommunityData): Prom
     name: data.name,
     description: data.description,
     category: data.category,
+    language: data.language,
     logo_data_url: data.logoDataUrl,
     discord_url: data.discordUrl,
     roblox_url: data.robloxUrl,
@@ -141,7 +153,15 @@ export async function submitCommunityListing(data: SanitizedCommunityData): Prom
   });
 
   if (error) {
-    throw new Error('Could not submit your faction. Please check your Discord link and try again.');
+    if (error.code === '42501') {
+      throw new Error(
+        'Database permission denied (42501). Run the GRANT SQL command in Supabase SQL Editor and try again.'
+      );
+    }
+    if (error.code === '23514') {
+      throw new Error('Please check your Discord invite link and optional fields, then try again.');
+    }
+    throw new Error('Could not submit your faction right now. Please try again in a moment.');
   }
   markClientSubmitTime();
 }
@@ -159,6 +179,11 @@ export async function submitOwnershipRequest(input: {
     status: 'pending',
   });
   if (error) {
+    if (error.code === '42501') {
+      throw new Error(
+        'Database permission denied (42501). Run the GRANT SQL command in Supabase SQL Editor and try again.'
+      );
+    }
     throw new Error('Could not submit your request. Please try again.');
   }
   markClientSubmitTime();
@@ -194,6 +219,7 @@ export async function fetchStaffFactions(passphrase: string): Promise<StaffHubDa
       name: String(row.name ?? 'Community Faction'),
       description: String(row.description ?? ''),
       category: String(row.category ?? 'Other'),
+      language: String(row.language ?? 'English'),
       logoDataUrl: (row.logo_data_url as string | null) ?? null,
       discordUrl: String(row.discord_url ?? ''),
       robloxUrl: (row.roblox_url as string | null) ?? null,

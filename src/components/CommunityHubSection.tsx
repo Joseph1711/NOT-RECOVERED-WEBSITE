@@ -7,10 +7,13 @@ import {
 } from 'lucide-react';
 import {
   COMMUNITY_CATEGORIES,
+  COMMUNITY_LANGUAGES,
   isSafeHttpUrl,
   type CommunityCategory,
+  type CommunityLanguage,
   type PublicCommunity,
 } from '../utils/communityValidation';
+import type { TranslationPack } from '../utils/i18n';
 
 interface CommunityHubSectionProps {
   configured: boolean;
@@ -18,12 +21,15 @@ interface CommunityHubSectionProps {
   loading: boolean;
   error: string;
   selectedCategory: 'All' | CommunityCategory;
+  selectedLanguage: 'All' | CommunityLanguage;
   searchQuery: string;
   onCategoryChange: (category: 'All' | CommunityCategory) => void;
+  onLanguageChange: (language: 'All' | CommunityLanguage) => void;
   onSearchChange: (value: string) => void;
   onRetry: () => void;
   onOpenSubmit: () => void;
   onOpenOwnership: (community: PublicCommunity) => void;
+  t: TranslationPack['hub'];
 }
 
 function getInitials(name: string): string {
@@ -42,14 +48,20 @@ export function CommunityHubSection({
   loading,
   error,
   selectedCategory,
+  selectedLanguage,
   searchQuery,
   onCategoryChange,
+  onLanguageChange,
   onSearchChange,
   onRetry,
   onOpenSubmit,
   onOpenOwnership,
+  t,
 }: CommunityHubSectionProps) {
-  const hasFilters = selectedCategory !== 'All' || searchQuery.trim().length > 0;
+  const hasFilters =
+    selectedCategory !== 'All' ||
+    selectedLanguage !== 'All' ||
+    searchQuery.trim().length > 0;
 
   return (
     <section
@@ -61,15 +73,12 @@ export function CommunityHubSection({
         <div className="flex flex-col gap-6 border-b border-[#F1F4F7]/10 pb-8 lg:flex-row lg:items-end lg:justify-between">
           <div className="max-w-2xl space-y-3">
             <p className="font-mono text-xs tracking-[0.14em] text-[#E8561A] uppercase">
-              Player Directory
+              {t.kicker}
             </p>
             <h2 className="font-display text-4xl font-bold tracking-tight text-[#F1F4F7] sm:text-5xl">
-              Community Hub
+              {t.title}
             </h2>
-            <p className="text-base leading-relaxed text-[#9AA5B1]">
-              Discover player-run roleplay, casual, content, and other community groups across NOT
-              RECOVERED. Every listing is reviewed by our team before it goes live.
-            </p>
+            <p className="text-base leading-relaxed text-[#9AA5B1]">{t.description}</p>
           </div>
 
           {configured && (
@@ -79,12 +88,12 @@ export function CommunityHubSection({
               className="inline-flex h-10 shrink-0 items-center justify-center gap-2 bg-[#E8561A] px-5 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase transition-colors hover:bg-[#F2672E] cursor-pointer whitespace-nowrap self-start lg:self-auto"
             >
               <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Submit Your Community</span>
+              <span>{t.submitButton}</span>
             </button>
           )}
         </div>
 
-        {/* Category Filter Tabs & Search */}
+        {/* Category Tabs, Language Filter & Search */}
         <div className="mt-7 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
           <div
             role="tablist"
@@ -112,19 +121,41 @@ export function CommunityHubSection({
             })}
           </div>
 
-          <div className="relative w-full lg:max-w-xs">
-            <Search
-              className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6C7784]"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => onSearchChange(e.target.value)}
-              placeholder="Search communities or owners..."
-              aria-label="Search communities"
-              className="h-9 w-full border border-[#F1F4F7]/14 bg-[#111418] pr-3 pl-9 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
-            />
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+            <div className="relative">
+              <Globe
+                className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#6C7784]"
+                aria-hidden="true"
+              />
+              <select
+                value={selectedLanguage}
+                onChange={(e) => onLanguageChange(e.target.value as 'All' | CommunityLanguage)}
+                aria-label={t.languageFilterLabel}
+                className="h-9 w-full border border-[#F1F4F7]/14 bg-[#111418] pr-7 pl-8 text-xs font-medium text-[#CFD6DF] focus:border-[#E8561A] focus:outline-none sm:w-auto"
+              >
+                <option value="All">{t.allLanguages}</option>
+                {COMMUNITY_LANGUAGES.map((lang) => (
+                  <option key={lang} value={lang}>
+                    {lang}
+                  </option>
+                ))}
+              </select>
+            </div>
+
+            <div className="relative w-full sm:w-56">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#6C7784]"
+                aria-hidden="true"
+              />
+              <input
+                type="search"
+                value={searchQuery}
+                onChange={(e) => onSearchChange(e.target.value)}
+                placeholder={t.searchPlaceholder}
+                aria-label={t.searchPlaceholder}
+                className="h-9 w-full border border-[#F1F4F7]/14 bg-[#111418] pr-3 pl-9 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
+              />
+            </div>
           </div>
         </div>
 
@@ -136,11 +167,10 @@ export function CommunityHubSection({
                 <Users className="h-5 w-5" aria-hidden="true" />
               </div>
               <h3 className="font-display text-2xl font-bold text-[#F1F4F7]">
-                Community Hub Opening Soon
+                {t.openingSoonTitle}
               </h3>
               <p className="mt-2 max-w-md text-sm leading-relaxed text-[#9AA5B1]">
-                The moderated player directory is ready to launch once the project database
-                credentials are added.
+                {t.openingSoonDesc}
               </p>
             </div>
           ) : loading ? (
@@ -163,9 +193,7 @@ export function CommunityHubSection({
           ) : error ? (
             <div className="flex flex-col items-start justify-between gap-4 border border-[#E8561A]/40 bg-[#111418] p-6 sm:flex-row sm:items-center">
               <div className="space-y-1">
-                <p className="font-display text-xl font-bold text-[#F1F4F7]">
-                  Unable to load communities
-                </p>
+                <p className="font-display text-xl font-bold text-[#F1F4F7]">{t.errorTitle}</p>
                 <p className="text-sm text-[#9AA5B1]">{error}</p>
               </div>
               <button
@@ -173,7 +201,7 @@ export function CommunityHubSection({
                 onClick={onRetry}
                 className="h-10 shrink-0 border border-[#E8561A] px-5 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase hover:bg-[#E8561A] transition-colors cursor-pointer"
               >
-                Try Again
+                {t.tryAgain}
               </button>
             </div>
           ) : communities.length === 0 ? (
@@ -182,12 +210,10 @@ export function CommunityHubSection({
                 <Users className="h-5 w-5" aria-hidden="true" />
               </div>
               <h3 className="font-display text-2xl font-bold text-[#F1F4F7]">
-                {hasFilters ? 'No matching communities found' : 'No approved communities yet'}
+                {hasFilters ? t.emptyFilteredTitle : t.emptyTitle}
               </h3>
               <p className="mt-2 max-w-md text-sm leading-relaxed text-[#9AA5B1]">
-                {hasFilters
-                  ? 'Try selecting a different category or clearing your search query.'
-                  : 'Run a rescue unit, roleplay group, or Discord community for NOT RECOVERED? Submit it for review to appear here.'}
+                {hasFilters ? t.emptyFilteredDesc : t.emptyDesc}
               </p>
               <div className="mt-6 flex flex-wrap justify-center gap-3">
                 {hasFilters && (
@@ -195,11 +221,12 @@ export function CommunityHubSection({
                     type="button"
                     onClick={() => {
                       onCategoryChange('All');
+                      onLanguageChange('All');
                       onSearchChange('');
                     }}
                     className="h-10 border border-[#F1F4F7]/20 px-5 text-xs font-semibold tracking-[0.08em] text-[#CFD6DF] uppercase hover:border-[#F1F4F7]/45 hover:text-[#F1F4F7] cursor-pointer"
                   >
-                    Clear Filters
+                    {t.clearFilters}
                   </button>
                 )}
                 <button
@@ -208,24 +235,26 @@ export function CommunityHubSection({
                   className="inline-flex h-10 items-center gap-2 bg-[#E8561A] px-5 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase hover:bg-[#F2672E] cursor-pointer"
                 >
                   <Plus className="h-3.5 w-3.5" aria-hidden="true" />
-                  <span>Submit Your Community</span>
+                  <span>{t.submitButton}</span>
                 </button>
               </div>
             </div>
           ) : (
             <div className="grid grid-cols-1 gap-6 md:grid-cols-2 lg:grid-cols-3">
               {communities.map((community) => {
-                const extraLinks = [
-                  community.robloxUrl && isSafeHttpUrl(community.robloxUrl)
-                    ? { label: 'Roblox', url: community.robloxUrl }
-                    : null,
-                  community.websiteUrl && isSafeHttpUrl(community.websiteUrl)
-                    ? { label: 'Website', url: community.websiteUrl }
-                    : null,
-                  community.socialUrl && isSafeHttpUrl(community.socialUrl)
-                    ? { label: 'Social', url: community.socialUrl }
-                    : null,
-                ].filter((item): item is { label: string; url: string } => item !== null);
+                const extraLinks = (
+                  [
+                    community.robloxUrl && isSafeHttpUrl(community.robloxUrl)
+                      ? { label: t.robloxBtn, url: community.robloxUrl }
+                      : null,
+                    community.websiteUrl && isSafeHttpUrl(community.websiteUrl)
+                      ? { label: t.websiteBtn, url: community.websiteUrl }
+                      : null,
+                    community.socialUrl && isSafeHttpUrl(community.socialUrl)
+                      ? { label: t.socialBtn, url: community.socialUrl }
+                      : null,
+                  ] as Array<{ label: string; url: string } | null>
+                ).filter((item): item is { label: string; url: string } => item !== null);
 
                 return (
                   <article
@@ -247,19 +276,18 @@ export function CommunityHubSection({
                           </span>
                         </div>
                       )}
-
-                      <div className="absolute top-3 left-3 border border-[#F1F4F7]/20 bg-[#0B0D10]/85 px-2.5 py-1 font-mono text-[10px] tracking-[0.08em] text-[#F1F4F7] uppercase backdrop-blur-xs">
-                        {community.category}
-                      </div>
                     </div>
 
                     <div className="flex flex-1 flex-col p-5">
-                      <h3 className="font-display text-2xl font-bold tracking-tight text-[#F1F4F7]">
+                      <p className="font-mono text-[11px] text-[#9AA5B1]">
+                        {community.category} <span aria-hidden="true">·</span> {community.language}
+                      </p>
+                      <h3 className="mt-1 font-display text-2xl font-bold tracking-tight text-[#F1F4F7]">
                         {community.name}
                       </h3>
                       {community.ownerName.trim() && (
                         <p className="mt-1 font-mono text-[11px] text-[#9AA5B1]">
-                          Led by {community.ownerName}
+                          {t.ownerLabel} {community.ownerName}
                         </p>
                       )}
                       {community.description.trim() ? (
@@ -278,7 +306,7 @@ export function CommunityHubSection({
                             rel="noopener noreferrer"
                             className="inline-flex h-9 items-center gap-1.5 bg-[#E8561A] px-3.5 text-xs font-semibold tracking-[0.06em] text-[#F1F4F7] uppercase transition-colors hover:bg-[#F2672E]"
                           >
-                            <span>Discord</span>
+                            <span>{t.discordBtn}</span>
                             <ExternalLink className="h-3 w-3" aria-hidden="true" />
                           </a>
                         )}
@@ -291,9 +319,6 @@ export function CommunityHubSection({
                             rel="noopener noreferrer"
                             className="inline-flex h-9 items-center gap-1 border border-[#F1F4F7]/16 px-3 text-xs font-medium text-[#CFD6DF] transition-colors hover:border-[#F1F4F7]/45 hover:text-[#F1F4F7]"
                           >
-                            {link.label === 'Website' && (
-                              <Globe className="h-3 w-3" aria-hidden="true" />
-                            )}
                             <span>{link.label}</span>
                             <ExternalLink className="h-2.5 w-2.5" aria-hidden="true" />
                           </a>
@@ -306,7 +331,7 @@ export function CommunityHubSection({
                           onClick={() => onOpenOwnership(community)}
                           className="text-xs font-medium text-[#9AA5B1] transition-colors hover:text-[#F1F4F7] cursor-pointer"
                         >
-                          Own this community? Request an update
+                          {t.ownPrompt}
                         </button>
                       </div>
                     </div>

@@ -2,17 +2,20 @@ import { ArrowUpRight, MessageSquare, ShieldAlert } from 'lucide-react';
 import { SITE_CONFIG, type CommunityLink } from '../data/siteContent';
 import { isConfiguredExternalUrl } from '../utils/catalog';
 import { useReveal } from '../hooks/useMotion';
+import type { TranslationPack } from '../utils/i18n';
 
 interface CommunitySectionProps {
   links: CommunityLink[];
   approvalNotice: string;
   onPendingLink: (link: CommunityLink) => void;
+  t: TranslationPack['community'];
 }
 
 export function CommunitySection({
   links,
   approvalNotice,
   onPendingLink,
+  t,
 }: CommunitySectionProps) {
   const reveal = useReveal<HTMLDivElement>(0.12);
 
@@ -31,21 +34,18 @@ export function CommunitySection({
         <div className="mb-12 grid grid-cols-1 gap-8 lg:grid-cols-12 lg:items-end">
           <div className="lg:col-span-7">
             <p className="mb-2 font-mono text-xs tracking-[0.12em] text-[#E8561A] uppercase">
-              Community
+              {t.kicker}
             </p>
             <h2
               id="community-heading"
               className="font-display text-4xl font-bold tracking-[0.02em] text-[#F1F4F7] sm:text-5xl text-balance"
             >
-              Connect With the Rescue Team
+              {t.title}
             </h2>
           </div>
 
           <div className="lg:col-span-5">
-            <p className="text-sm leading-relaxed text-[#9AA5B1] sm:text-base">
-              Launch NOT RECOVERED directly on Roblox or join the official Discord server for update
-              logs and community discussions.
-            </p>
+            <p className="text-sm leading-relaxed text-[#9AA5B1] sm:text-base">{t.description}</p>
           </div>
         </div>
 
@@ -72,15 +72,31 @@ export function CommunitySection({
                       </div>
                     )}
                     <span className="font-mono text-xs text-[#9AA5B1]">
-                      {verifiedUrl ? 'Official Link' : 'Coming Soon'}
+                      {verifiedUrl ? t.officialLink : t.comingSoon}
                     </span>
                   </div>
 
                   <h3 className="font-display text-3xl font-bold tracking-[0.02em] text-[#F1F4F7]">
-                    {link.title}
+                    {link.id === 'roblox'
+                      ? t.robloxTitle
+                      : link.id === 'discord'
+                        ? t.discordTitle
+                        : link.title}
                   </h3>
-                  <p className="mt-1 text-xs font-medium text-[#9AA5B1]">{link.subtitle}</p>
-                  <p className="mt-4 text-sm leading-relaxed text-[#CFD6DF]">{link.description}</p>
+                  <p className="mt-1 text-xs font-medium text-[#9AA5B1]">
+                    {link.id === 'roblox'
+                      ? t.robloxSubtitle
+                      : link.id === 'discord'
+                        ? t.discordSubtitle
+                        : link.subtitle}
+                  </p>
+                  <p className="mt-4 text-sm leading-relaxed text-[#CFD6DF]">
+                    {link.id === 'roblox'
+                      ? t.robloxDesc
+                      : link.id === 'discord'
+                        ? t.discordDesc
+                        : link.description}
+                  </p>
                 </div>
 
                 <div className="mt-8 flex flex-wrap items-center justify-between gap-4 border-t border-[#F1F4F7]/8 pt-5">
@@ -95,7 +111,13 @@ export function CommunitySection({
                           : 'border border-[#F1F4F7]/24 bg-transparent text-[#F1F4F7] hover:border-[#F1F4F7]/55 hover:bg-[#F1F4F7]/8'
                       }`}
                     >
-                      <span>{link.buttonLabel}</span>
+                      <span>
+                        {link.id === 'roblox'
+                          ? t.robloxButton
+                          : link.id === 'discord'
+                            ? t.discordButton
+                            : link.buttonLabel}
+                      </span>
                       <ArrowUpRight className="h-4 w-4" aria-hidden="true" />
                     </a>
                   ) : (
@@ -126,7 +148,7 @@ export function CommunitySection({
         <div className="mt-8 flex flex-col gap-3 border border-[#F1F4F7]/10 bg-[#111418] p-5 sm:flex-row sm:items-center sm:gap-4">
           <ShieldAlert className="h-5 w-5 shrink-0 text-[#E8561A]" aria-hidden="true" />
           <p className="text-sm leading-relaxed text-[#9AA5B1]">
-            <strong className="font-semibold text-[#F1F4F7]">Notice:</strong> {approvalNotice}
+            <strong className="font-semibold text-[#F1F4F7]">{t.noticePrefix}</strong> {approvalNotice}
           </p>
         </div>
       </div>

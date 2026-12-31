@@ -3,25 +3,31 @@ import { Check, X } from 'lucide-react';
 import { checkClientSubmitCooldown, submitCommunityListing } from '../lib/communityApi';
 import {
   COMMUNITY_CATEGORIES,
+  COMMUNITY_LANGUAGES,
   validateCommunityInput,
   type CommunityCategory,
+  type CommunityLanguage,
 } from '../utils/communityValidation';
+import type { TranslationPack } from '../utils/i18n';
 import { AdminImageUploader } from './AdminImageUploader';
 
 interface CommunitySubmitModalProps {
   isOpen: boolean;
   onClose: () => void;
   onSubmitted: () => void;
+  t: TranslationPack['submitModal'];
 }
 
 export function CommunitySubmitModal({
   isOpen,
   onClose,
   onSubmitted,
+  t,
 }: CommunitySubmitModalProps) {
   const openedAtRef = useRef<number>(Date.now());
   const [name, setName] = useState('');
-  const [category, setCategory] = useState<CommunityCategory>('Other');
+  const [category, setCategory] = useState<CommunityCategory>('Roleplay');
+  const [language, setLanguage] = useState<CommunityLanguage>('Español');
   const [ownerName, setOwnerName] = useState('');
   const [description, setDescription] = useState('');
   const [logoDataUrl, setLogoDataUrl] = useState<string | null>(null);
@@ -64,7 +70,8 @@ export function CommunitySubmitModal({
 
   const resetForm = () => {
     setName('');
-    setCategory('Other');
+    setCategory('Roleplay');
+    setLanguage('Español');
     setOwnerName('');
     setDescription('');
     setLogoDataUrl(null);
@@ -101,6 +108,7 @@ export function CommunitySubmitModal({
     const validation = validateCommunityInput({
       name,
       category,
+      language,
       ownerName,
       description,
       logoDataUrl,
@@ -119,9 +127,7 @@ export function CommunitySubmitModal({
     setSubmitting(true);
     try {
       await submitCommunityListing(validation.data);
-      setSubmittedMessage(
-        'Community submitted and is now pending review by the NOT RECOVERED team.'
-      );
+      setSubmittedMessage(t.pendingMessage);
       resetForm();
       onSubmitted();
     } catch (error) {
@@ -148,13 +154,13 @@ export function CommunitySubmitModal({
         <div className="flex shrink-0 items-start justify-between gap-4 border-b border-[#F1F4F7]/10 px-5 py-4 sm:px-6">
           <div>
             <p className="font-mono text-[11px] tracking-[0.1em] text-[#E8561A] uppercase">
-              Community Hub
+              {t.kicker}
             </p>
             <h2
               id="submit-community-title"
               className="mt-1 font-display text-2xl font-bold tracking-[0.02em] text-[#F1F4F7] sm:text-3xl"
             >
-              Submit Your Community
+              {t.title}
             </h2>
           </div>
 
@@ -175,7 +181,9 @@ export function CommunitySubmitModal({
                 <Check className="h-6 w-6" aria-hidden="true" />
               </div>
               <div>
-                <h3 className="font-display text-2xl font-bold text-[#F1F4F7]">Pending Review</h3>
+                <h3 className="font-display text-2xl font-bold text-[#F1F4F7]">
+                  {t.pendingTitle}
+                </h3>
                 <p className="mx-auto mt-2 max-w-md text-sm leading-relaxed text-[#9AA5B1]">
                   {submittedMessage}
                 </p>
@@ -185,17 +193,12 @@ export function CommunitySubmitModal({
                 onClick={onClose}
                 className="inline-flex h-10 items-center justify-center bg-[#E8561A] px-6 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase transition-colors hover:bg-[#F2672E] cursor-pointer"
               >
-                Done
+                {t.done}
               </button>
             </div>
           ) : (
             <form id="community-submit-form" onSubmit={handleSubmit} className="space-y-5" noValidate>
-              <p className="text-xs leading-relaxed text-[#9AA5B1]">
-                Only the <strong className="text-[#F1F4F7]">Discord invite link</strong> is
-                required — everything else is optional. Every submission enters{' '}
-                <strong className="text-[#F1F4F7]">Pending Review</strong> until approved in the
-                Staff Panel.
-              </p>
+              <p className="text-xs leading-relaxed text-[#9AA5B1]">{t.intro}</p>
 
               {/* Honeypot spam trap */}
               <div aria-hidden="true" className="hidden">
@@ -215,7 +218,7 @@ export function CommunitySubmitModal({
                   htmlFor="community-discord"
                   className="mb-1.5 block text-xs font-medium text-[#F1F4F7]"
                 >
-                  Discord Invite Link <span className="text-[#E8561A]">*</span>
+                  {t.discordLabel} <span className="text-[#E8561A]">*</span>
                 </label>
                 <input
                   id="community-discord"
@@ -225,192 +228,230 @@ export function CommunitySubmitModal({
                   value={discordUrl}
                   onChange={(e) => setDiscordUrl(e.target.value)}
                   placeholder="https://discord.gg/..."
-                  className="h-10 w-full border border-[#E8561A]/45 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
+                  className="h-10 w-full border border-[#F1F4F7]/18 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
                 />
                 {fieldErrors.discordUrl && (
                   <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.discordUrl}</p>
                 )}
               </div>
 
+              <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                <div className="sm:col-span-2">
+                  <label
+                    htmlFor="community-name"
+                    className="mb-1.5 block text-xs font-medium text-[#F1F4F7]"
+                  >
+                    {t.nameLabel} <span className="text-[#E8561A]">*</span>
+                  </label>
+                  <input
+                    id="community-name"
+                    type="text"
+                    required
+                    maxLength={80}
+                    value={name}
+                    onChange={(e) => setName(e.target.value)}
+                    placeholder={t.namePlaceholder}
+                    className="h-10 w-full border border-[#F1F4F7]/18 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
+                  />
+                  {fieldErrors.name && (
+                    <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.name}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="community-category"
+                    className="mb-1.5 block text-xs font-medium text-[#F1F4F7]"
+                  >
+                    {t.categoryLabel} <span className="text-[#E8561A]">*</span>
+                  </label>
+                  <select
+                    id="community-category"
+                    required
+                    value={category}
+                    onChange={(e) => setCategory(e.target.value as CommunityCategory)}
+                    className="h-10 w-full border border-[#F1F4F7]/18 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
+                  >
+                    {COMMUNITY_CATEGORIES.map((cat) => (
+                      <option key={cat} value={cat}>
+                        {cat}
+                      </option>
+                    ))}
+                  </select>
+                  {fieldErrors.category && (
+                    <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.category}</p>
+                  )}
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="community-language"
+                    className="mb-1.5 block text-xs font-medium text-[#F1F4F7]"
+                  >
+                    {t.languageLabel} <span className="text-[#E8561A]">*</span>
+                  </label>
+                  <select
+                    id="community-language"
+                    required
+                    value={language}
+                    onChange={(e) => setLanguage(e.target.value as CommunityLanguage)}
+                    className="h-10 w-full border border-[#F1F4F7]/18 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
+                  >
+                    {COMMUNITY_LANGUAGES.map((lang) => (
+                      <option key={lang} value={lang}>
+                        {lang}
+                      </option>
+                    ))}
+                  </select>
+                  {fieldErrors.language && (
+                    <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.language}</p>
+                  )}
+                </div>
+              </div>
+
+              <div>
+                <label
+                  htmlFor="community-owner"
+                  className="mb-1 block text-xs font-medium text-[#F1F4F7]"
+                >
+                  {t.ownerLabel} <span className="text-[#E8561A]">*</span>
+                </label>
+                <p className="mb-1.5 text-[11px] text-[#9AA5B1]">{t.ownerHint}</p>
+                <input
+                  id="community-owner"
+                  type="text"
+                  required
+                  maxLength={60}
+                  value={ownerName}
+                  onChange={(e) => setOwnerName(e.target.value)}
+                  placeholder={t.ownerPlaceholder}
+                  className="h-10 w-full border border-[#F1F4F7]/18 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
+                />
+                {fieldErrors.ownerName && (
+                  <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.ownerName}</p>
+                )}
+              </div>
+
+              <div>
+                <div className="mb-1.5 flex items-center justify-between">
+                  <label
+                    htmlFor="community-description"
+                    className="text-xs font-medium text-[#F1F4F7]"
+                  >
+                    {t.descriptionLabel} <span className="text-[#E8561A]">*</span>
+                  </label>
+                  <span className="font-mono text-[10px] text-[#6C7784] tabular-nums">
+                    {description.length} / 500
+                  </span>
+                </div>
+                <textarea
+                  id="community-description"
+                  rows={3}
+                  required
+                  maxLength={500}
+                  value={description}
+                  onChange={(e) => setDescription(e.target.value)}
+                  placeholder={t.descriptionPlaceholder}
+                  className="w-full border border-[#F1F4F7]/18 bg-[#0B0D10] p-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
+                />
+                {fieldErrors.description && (
+                  <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.description}</p>
+                )}
+              </div>
+
+              <div>
+                <AdminImageUploader
+                  label={`${t.logoLabel} *`}
+                  value={logoDataUrl}
+                  aspectClass="aspect-[16/9]"
+                  onChange={(next) => {
+                    setLogoDataUrl(next);
+                    if (fieldErrors.logoDataUrl) {
+                      setFieldErrors((prev) => ({ ...prev, logoDataUrl: '' }));
+                    }
+                  }}
+                />
+                {fieldErrors.logoDataUrl && (
+                  <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.logoDataUrl}</p>
+                )}
+              </div>
+
               <div className="border-t border-[#F1F4F7]/10 pt-4">
                 <p className="mb-4 font-mono text-[10px] tracking-[0.08em] text-[#9AA5B1] uppercase">
-                  Optional Details
+                  {t.optionalSection}
                 </p>
 
-                <div className="space-y-4">
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="community-name"
-                        className="mb-1.5 block text-xs font-medium text-[#CFD6DF]"
-                      >
-                        Community / Faction Name
-                      </label>
-                      <input
-                        id="community-name"
-                        type="text"
-                        maxLength={80}
-                        value={name}
-                        onChange={(e) => setName(e.target.value)}
-                        placeholder="e.g. Alpine Search Unit"
-                        className="h-10 w-full border border-[#F1F4F7]/15 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
-                      />
-                      {fieldErrors.name && (
-                        <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.name}</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="community-category"
-                        className="mb-1.5 block text-xs font-medium text-[#CFD6DF]"
-                      >
-                        Category
-                      </label>
-                      <select
-                        id="community-category"
-                        value={category}
-                        onChange={(e) => setCategory(e.target.value as CommunityCategory)}
-                        className="h-10 w-full border border-[#F1F4F7]/15 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
-                      >
-                        {COMMUNITY_CATEGORIES.map((cat) => (
-                          <option key={cat} value={cat}>
-                            {cat}
-                          </option>
-                        ))}
-                      </select>
-                      {fieldErrors.category && (
-                        <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.category}</p>
-                      )}
-                    </div>
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+                  <div>
+                    <label
+                      htmlFor="community-roblox"
+                      className="mb-1.5 block text-xs font-medium text-[#CFD6DF]"
+                    >
+                      {t.robloxLabel}
+                    </label>
+                    <input
+                      id="community-roblox"
+                      type="url"
+                      maxLength={300}
+                      value={robloxUrl}
+                      onChange={(e) => setRobloxUrl(e.target.value)}
+                      placeholder="https://www.roblox.com/..."
+                      className="h-10 w-full border border-[#F1F4F7]/15 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
+                    />
+                    {fieldErrors.robloxUrl && (
+                      <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.robloxUrl}</p>
+                    )}
                   </div>
 
                   <div>
                     <label
-                      htmlFor="community-owner"
+                      htmlFor="community-website"
                       className="mb-1.5 block text-xs font-medium text-[#CFD6DF]"
                     >
-                      Community Owner Name
+                      {t.websiteLabel}
                     </label>
                     <input
-                      id="community-owner"
-                      type="text"
-                      maxLength={60}
-                      value={ownerName}
-                      onChange={(e) => setOwnerName(e.target.value)}
-                      placeholder="Roblox or Discord display name"
+                      id="community-website"
+                      type="url"
+                      maxLength={300}
+                      value={websiteUrl}
+                      onChange={(e) => setWebsiteUrl(e.target.value)}
+                      placeholder="https://..."
                       className="h-10 w-full border border-[#F1F4F7]/15 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
                     />
-                    {fieldErrors.ownerName && (
-                      <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.ownerName}</p>
+                    {fieldErrors.websiteUrl && (
+                      <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.websiteUrl}</p>
                     )}
                   </div>
 
-                  <div>
-                    <div className="mb-1.5 flex items-center justify-between">
-                      <label
-                        htmlFor="community-description"
-                        className="text-xs font-medium text-[#CFD6DF]"
-                      >
-                        Short Description
-                      </label>
-                      <span className="font-mono text-[10px] text-[#6C7784] tabular-nums">
-                        {description.length} / 500
-                      </span>
-                    </div>
-                    <textarea
-                      id="community-description"
-                      rows={3}
-                      maxLength={500}
-                      value={description}
-                      onChange={(e) => setDescription(e.target.value)}
-                      placeholder="Describe your group's focus, operations, or schedule..."
-                      className="w-full border border-[#F1F4F7]/15 bg-[#0B0D10] p-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
+                  <div className="sm:col-span-2">
+                    <label
+                      htmlFor="community-social"
+                      className="mb-1.5 block text-xs font-medium text-[#CFD6DF]"
+                    >
+                      {t.socialLabel}
+                    </label>
+                    <input
+                      id="community-social"
+                      type="url"
+                      maxLength={300}
+                      value={socialUrl}
+                      onChange={(e) => setSocialUrl(e.target.value)}
+                      placeholder="https://..."
+                      className="h-10 w-full border border-[#F1F4F7]/15 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
                     />
-                    {fieldErrors.description && (
-                      <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.description}</p>
+                    {fieldErrors.socialUrl && (
+                      <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.socialUrl}</p>
                     )}
-                  </div>
-
-                  <AdminImageUploader
-                    label="Logo or Banner"
-                    value={logoDataUrl}
-                    aspectClass="aspect-[16/9]"
-                    onChange={(next) => setLogoDataUrl(next)}
-                  />
-                  {fieldErrors.logoDataUrl && (
-                    <p className="text-xs text-[#F2672E]">{fieldErrors.logoDataUrl}</p>
-                  )}
-
-                  <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-                    <div>
-                      <label
-                        htmlFor="community-roblox"
-                        className="mb-1.5 block text-xs font-medium text-[#CFD6DF]"
-                      >
-                        Roblox Group / Game Link
-                      </label>
-                      <input
-                        id="community-roblox"
-                        type="url"
-                        maxLength={300}
-                        value={robloxUrl}
-                        onChange={(e) => setRobloxUrl(e.target.value)}
-                        placeholder="https://www.roblox.com/..."
-                        className="h-10 w-full border border-[#F1F4F7]/15 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
-                      />
-                      {fieldErrors.robloxUrl && (
-                        <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.robloxUrl}</p>
-                      )}
-                    </div>
-
-                    <div>
-                      <label
-                        htmlFor="community-website"
-                        className="mb-1.5 block text-xs font-medium text-[#CFD6DF]"
-                      >
-                        Website Link
-                      </label>
-                      <input
-                        id="community-website"
-                        type="url"
-                        maxLength={300}
-                        value={websiteUrl}
-                        onChange={(e) => setWebsiteUrl(e.target.value)}
-                        placeholder="https://..."
-                        className="h-10 w-full border border-[#F1F4F7]/15 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
-                      />
-                      {fieldErrors.websiteUrl && (
-                        <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.websiteUrl}</p>
-                      )}
-                    </div>
-
-                    <div className="sm:col-span-2">
-                      <label
-                        htmlFor="community-social"
-                        className="mb-1.5 block text-xs font-medium text-[#CFD6DF]"
-                      >
-                        Social Media Link
-                      </label>
-                      <input
-                        id="community-social"
-                        type="url"
-                        maxLength={300}
-                        value={socialUrl}
-                        onChange={(e) => setSocialUrl(e.target.value)}
-                        placeholder="https://..."
-                        className="h-10 w-full border border-[#F1F4F7]/15 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
-                      />
-                      {fieldErrors.socialUrl && (
-                        <p className="mt-1 text-xs text-[#F2672E]">{fieldErrors.socialUrl}</p>
-                      )}
-                    </div>
                   </div>
                 </div>
               </div>
 
               {formError && (
-                <p role="alert" className="border border-[#F2672E]/40 bg-[#F2672E]/10 px-3 py-2 text-xs text-[#F2672E]">
+                <p
+                  role="alert"
+                  className="border border-[#F2672E]/40 bg-[#F2672E]/10 px-3 py-2 text-xs text-[#F2672E]"
+                >
                   {formError}
                 </p>
               )}
@@ -425,7 +466,7 @@ export function CommunitySubmitModal({
               onClick={onClose}
               className="inline-flex h-10 items-center justify-center border border-[#F1F4F7]/20 px-4 text-xs font-medium text-[#CFD6DF] hover:text-[#F1F4F7] cursor-pointer"
             >
-              Cancel
+              {t.cancel}
             </button>
             <button
               type="submit"
@@ -433,7 +474,7 @@ export function CommunitySubmitModal({
               disabled={submitting}
               className="inline-flex h-10 items-center justify-center bg-[#E8561A] px-5 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase transition-colors hover:bg-[#F2672E] disabled:opacity-60 cursor-pointer"
             >
-              {submitting ? 'Submitting...' : 'Submit for Review'}
+              {submitting ? t.submitting : t.submit}
             </button>
           </div>
         )}

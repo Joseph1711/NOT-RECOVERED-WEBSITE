@@ -22,6 +22,7 @@ import { verifyAdminPassphrase } from '../utils/adminAuth';
 import type { EditableContentState } from '../utils/contentStore';
 import { AdminImageUploader } from './AdminImageUploader';
 import { AdminFactionsTab } from './AdminFactionsTab';
+import { AdminVideosTab } from './AdminVideosTab';
 
 interface AdminPanelProps {
   isOpen: boolean;
@@ -35,7 +36,7 @@ interface AdminPanelProps {
   onFactionsChanged?: () => void;
 }
 
-type AdminTab = 'general' | 'gallery' | 'equipment' | 'news' | 'factions';
+type AdminTab = 'general' | 'videos' | 'gallery' | 'equipment' | 'news' | 'factions';
 
 export function AdminPanel({
   isOpen,
@@ -416,6 +417,7 @@ export function AdminPanel({
           {(
             [
               { id: 'general', label: 'General & Links' },
+              { id: 'videos', label: `Videos (${draft.heroVideos.length})` },
               { id: 'gallery', label: `Gallery (${draft.gallery.length})` },
               { id: 'equipment', label: `Equipment (${draft.equipment.length})` },
               { id: 'news', label: `News (${draft.news.length})` },
@@ -520,6 +522,13 @@ export function AdminPanel({
                 />
               </div>
             </div>
+          )}
+
+          {tab === 'videos' && (
+            <AdminVideosTab
+              videos={draft.heroVideos}
+              onChange={(next) => setDraft({ ...draft, heroVideos: next })}
+            />
           )}
 
           {tab === 'gallery' && (

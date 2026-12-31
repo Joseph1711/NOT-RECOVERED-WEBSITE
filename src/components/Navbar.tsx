@@ -3,14 +3,18 @@ import { Menu, X } from 'lucide-react';
 import { NAV_ITEMS, SITE_CONFIG } from '../data/siteContent';
 import { advanceTapCounter, type TapState } from '../utils/adminAuth';
 import { isConfiguredExternalUrl } from '../utils/catalog';
+import type { SiteLocale, TranslationPack } from '../utils/i18n';
 
 interface NavbarProps {
   siteTitle: string;
   robloxUrl: string | null;
   activeSection: string;
   scrollProgress: number;
+  locale: SiteLocale;
+  onLocaleChange: (next: SiteLocale) => void;
   onPlayClick: () => void;
   onAdminTrigger: () => void;
+  t: TranslationPack['nav'];
 }
 
 export function Navbar({
@@ -18,8 +22,11 @@ export function Navbar({
   robloxUrl,
   activeSection,
   scrollProgress,
+  locale,
+  onLocaleChange,
   onPlayClick,
   onAdminTrigger,
+  t,
 }: NavbarProps) {
   const [scrolled, setScrolled] = useState(false);
   const [mobileOpen, setMobileOpen] = useState(false);
@@ -45,6 +52,19 @@ export function Navbar({
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
   }, [mobileOpen]);
+
+  const navLabels: Record<string, string> = {
+    home: t.home,
+    about: t.about,
+    equipment: t.equipment,
+    news: t.news,
+    community: t.community,
+    'community-hub': t.hub,
+  };
+
+  const toggleLocale = () => {
+    onLocaleChange(locale === 'en' ? 'es' : 'en');
+  };
 
   const handleBrandTap = (event?: React.MouseEvent) => {
     const { nextState, triggered } = advanceTapCounter(tapStateRef.current, Date.now());
@@ -95,8 +115,8 @@ export function Navbar({
           </a>
         </div>
 
-        {/* Zone 2: 5 clean single-line navigation links */}
-        <nav aria-label="Primary" className="hidden md:flex items-center gap-7">
+        {/* Zone 2: Clean single-line navigation links */}
+        <nav aria-label="Primary" className="hidden md:flex items-center gap-6">
           {NAV_ITEMS.map((item) => {
             const isActive = activeSection === item.id;
             return (
@@ -107,7 +127,7 @@ export function Navbar({
                   isActive ? 'text-[#F1F4F7]' : 'text-[#9AA5B1] hover:text-[#F1F4F7]'
                 }`}
               >
-                {item.label}
+                {navLabels[item.id] ?? item.label}
                 <span
                   aria-hidden="true"
                   className={`absolute inset-x-0 -bottom-0.5 h-px bg-[#E8561A] transition-transform duration-200 origin-left ${
@@ -119,8 +139,17 @@ export function Navbar({
           })}
         </nav>
 
-        {/* Zone 3: 1 primary action (desktop) + mobile menu toggle */}
-        <div className="flex items-center gap-3 shrink-0">
+        {/* Zone 3: Language toggle + 1 primary action (desktop) + mobile menu toggle */}
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={toggleLocale}
+            aria-label={locale === 'en' ? 'Cambiar idioma a Español' : 'Switch language to English'}
+            className="inline-flex h-8 items-center justify-center border border-[#F1F4F7]/18 bg-[#111418]/70 px-2.5 font-mono text-[11px] font-semibold tracking-[0.06em] text-[#CFD6DF] whitespace-nowrap shrink-0 transition-colors hover:border-[#E8561A] hover:text-[#F1F4F7] cursor-pointer"
+          >
+            {locale === 'en' ? 'ES' : 'EN'}
+          </button>
+
           {hasRobloxUrl ? (
             <a
               href={robloxUrl}
@@ -128,7 +157,7 @@ export function Navbar({
               rel="noopener noreferrer"
               className="hidden sm:inline-flex items-center justify-center bg-[#E8561A] px-5 py-2 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase whitespace-nowrap shrink-0 transition-colors duration-200 hover:bg-[#F2672E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F1F4F7]"
             >
-              Play Now
+              {t.playNow}
             </a>
           ) : (
             <button
@@ -136,14 +165,14 @@ export function Navbar({
               onClick={onPlayClick}
               className="hidden sm:inline-flex items-center justify-center bg-[#E8561A] px-5 py-2 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase whitespace-nowrap shrink-0 transition-colors duration-200 hover:bg-[#F2672E] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F1F4F7]"
             >
-              Play Now
+              {t.playNow}
             </button>
           )}
 
           <button
             type="button"
             onClick={() => setMobileOpen((prev) => !prev)}
-            aria-label={mobileOpen ? 'Close navigation menu' : 'Open navigation menu'}
+            aria-label={mobileOpen ? t.closeMenu : t.openMenu}
             aria-expanded={mobileOpen}
             aria-controls="mobile-navigation"
             className="inline-flex md:hidden h-10 w-10 items-center justify-center text-[#F1F4F7] transition-colors hover:bg-[#F1F4F7]/10 cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8561A]"
@@ -183,7 +212,7 @@ export function Navbar({
                       isActive ? 'text-[#E8561A]' : 'text-[#F1F4F7] hover:text-[#E8561A]'
                     }`}
                   >
-                    <span>{item.label}</span>
+                    <span>{navLabels[item.id] ?? item.label}</span>
                     {isActive && <span className="h-1.5 w-1.5 bg-[#E8561A]" aria-hidden="true" />}
                   </a>
                 </li>
@@ -198,7 +227,7 @@ export function Navbar({
               onClick={() => setMobileOpen(false)}
               className="mt-5 flex min-h-[46px] w-full items-center justify-center bg-[#E8561A] px-6 py-3 text-sm font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase transition-colors hover:bg-[#F2672E]"
             >
-              Play Now
+              {t.playNow}
             </a>
           ) : (
             <button
@@ -209,7 +238,7 @@ export function Navbar({
               }}
               className="mt-5 flex min-h-[46px] w-full items-center justify-center bg-[#E8561A] px-6 py-3 text-sm font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase transition-colors hover:bg-[#F2672E] cursor-pointer"
             >
-              Play Now
+              {t.playNow}
             </button>
           )}
         </nav>

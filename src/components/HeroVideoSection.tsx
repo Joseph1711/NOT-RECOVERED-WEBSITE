@@ -1,15 +1,43 @@
 import { useEffect, useRef, useState } from 'react';
-import { ArrowDown, Maximize2, Pause, Play, Volume2, VolumeX } from 'lucide-react';
+import {
+  ArrowDown,
+  ChevronLeft,
+  ChevronRight,
+  Maximize2,
+  Pause,
+  Play,
+  Volume1,
+  Volume2,
+  VolumeX,
+} from 'lucide-react';
 import { SITE_CONFIG } from '../data/siteContent';
-import { isConfiguredExternalUrl, formatVideoTime } from '../utils/catalog';
+import { isConfiguredExternalUrl, formatVideoTime, wrapIndex } from '../utils/catalog';
+import type { HeroVideoItem } from '../utils/contentStore';
+import type { TranslationPack } from '../utils/i18n';
 import { SnowCanvas } from './SnowCanvas';
+
+const VOLUME_STORAGE_KEY = 'not-recovered-video-volume';
+
+function loadSavedVolume(): number {
+  try {
+    const raw = window.localStorage.getItem(VOLUME_STORAGE_KEY);
+    if (raw === null) return 0.65;
+    const parsed = Number(raw);
+    if (Number.isFinite(parsed) && parsed >= 0 && parsed <= 1) return parsed;
+  } catch {
+    // Ignore storage restrictions
+  }
+  return 0.65;
+}
 
 interface HeroVideoSectionProps {
   siteTitle: string;
   subtitle: string;
   tagline: string;
   robloxUrl: string | null;
+  videos: HeroVideoItem[];
   onPlayClick: () => void;
+  t: TranslationPack['hero'];
 }
 
 export function HeroVideoSection({
@@ -17,37 +45,45 @@ export function HeroVideoSection({
   subtitle,
   tagline,
   robloxUrl,
+  videos,
   onPlayClick,
+  t,
 }: HeroVideoSectionProps) {
   const hasRobloxUrl = isConfiguredExternalUrl(robloxUrl);
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(true);
+  const [volume, setVolume] = useState<number>(() => loadSavedVolume());
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [parallaxY, setParallaxY] = useState(0);
 
-  useEffect(() => {
-    const video = videoRef.current;
-    if (!video) {
-      return;
-    }
+  const safeIndex = videos.length > 0 ? Math.min(activeIndex, videos.length - 1) : 0;
+  const activeVideo = videos.length > 0 ? videos[safeIndex] : null;
+  const hasMultipleVideos = videos.length > 1;
 
+  useEffect(() => {
+    setCurrentTime(0);
+    setDuration(0);
+    const video = videoRef.current;
+    if (!video || !activeVideo) return;
+    video.volume = volume;
+    video.muted = isMuted;
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     if (prefersReduced) {
       video.pause();
       setIsPlaying(false);
       return;
     }
-
+    video.load();
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === 'function') {
-      playPromise.catch(() => {
-        setIsPlaying(false);
-      });
+      playPromise.catch(() => setIsPlaying(false));
     }
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeVideo?.id, activeVideo?.src]);
 
   useEffect(() => {
     const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -78,9 +114,7 @@ export function HeroVideoSection({
 
   const togglePlay = () => {
     const video = videoRef.current;
-    if (!video) {
-      return;
-    }
+    if (!video) return;
     if (video.paused) {
       void video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
     } else {
@@ -91,19 +125,38 @@ export function HeroVideoSection({
 
   const toggleMute = () => {
     const video = videoRef.current;
-    if (!video) {
-      return;
+    if (!video) return;
+    const nextMuted = !isMuted;
+    if (!nextMuted && volume === 0) {
+      setVolume(0.5);
+      video.volume = 0.5;
     }
-    const nextMuted = !video.muted;
     video.muted = nextMuted;
     setIsMuted(nextMuted);
   };
 
+  const handleVolumeChange = (event: React.ChangeEvent<HTMLInputElement>) => {
+    const next = Math.min(1, Math.max(0, Number(event.target.value)));
+    setVolume(next);
+    try {
+      window.localStorage.setItem(VOLUME_STORAGE_KEY, String(next));
+    } catch {
+      // Ignore storage errors
+    }
+    const video = videoRef.current;
+    if (video) {
+      video.volume = next;
+      const shouldMute = next === 0;
+      video.muted = shouldMute;
+      setIsMuted(shouldMute);
+    } else {
+      setIsMuted(next === 0);
+    }
+  };
+
   const handleSeek = (event: React.ChangeEvent<HTMLInputElement>) => {
     const video = videoRef.current;
-    if (!video) {
-      return;
-    }
+    if (!video) return;
     const nextTime = Number(event.target.value);
     video.currentTime = nextTime;
     setCurrentTime(nextTime);
@@ -111,19 +164,24 @@ export function HeroVideoSection({
 
   const handleFullscreen = () => {
     const video = videoRef.current;
-    if (!video) {
-      return;
-    }
+    if (!video) return;
     if (document.fullscreenElement) {
       void document.exitFullscreen();
     } else if (typeof video.requestFullscreen === 'function') {
       void video.requestFullscreen().catch(() => {
-        // Ignore browsers denying fullscreen without gesture/iframe permission
+        // Ignore browsers denying fullscreen
       });
     }
   };
 
+  const handleStepVideo = (delta: -1 | 1) => {
+    if (videos.length < 2) return;
+    setActiveIndex((prev) => wrapIndex(prev, delta, videos.length));
+  };
+
   const progressPercent = duration > 0 ? Math.min(100, (currentTime / duration) * 100) : 0;
+  const effectiveVolume = isMuted ? 0 : volume;
+  const volumePercent = Math.round(effectiveVolume * 100);
 
   return (
     <section
@@ -132,31 +190,52 @@ export function HeroVideoSection({
       aria-label="NOT RECOVERED featured gameplay video"
       className="relative flex min-h-[86svh] lg:min-h-[92svh] w-full flex-col justify-end overflow-hidden bg-[#0B0D10]"
     >
-      {/* Full-bleed gameplay video hero */}
+      {/* Full-bleed gameplay video hero (or mountain poster fallback if all videos removed) */}
       <div
         className="absolute inset-0 will-change-transform animate-hero-fade"
         style={{ transform: `translate3d(0, ${parallaxY}px, 0) scale(1.04)` }}
       >
-        <video
-          ref={videoRef}
-          autoPlay
-          loop
-          muted={isMuted}
-          playsInline
-          preload="auto"
-          poster={SITE_CONFIG.heroVideo.posterSrc}
-          onLoadedMetadata={(e) => setDuration(e.currentTarget.duration || 0)}
-          onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
-          onPlay={() => setIsPlaying(true)}
-          onPause={() => setIsPlaying(false)}
-          className="h-full w-full object-cover object-center"
-        >
-          <source src={SITE_CONFIG.heroVideo.mp4Src} type="video/mp4" />
-          <source src={SITE_CONFIG.heroVideo.movFallbackSrc} type="video/quicktime" />
-        </video>
+        {activeVideo ? (
+          <video
+            key={activeVideo.id}
+            ref={videoRef}
+            autoPlay
+            loop={!hasMultipleVideos}
+            muted={isMuted}
+            playsInline
+            preload="auto"
+            poster={activeVideo.posterSrc || SITE_CONFIG.heroVideo.posterSrc}
+            onLoadedMetadata={(e) => {
+              e.currentTarget.volume = volume;
+              e.currentTarget.muted = isMuted;
+              setDuration(e.currentTarget.duration || 0);
+            }}
+            onTimeUpdate={(e) => setCurrentTime(e.currentTarget.currentTime)}
+            onPlay={() => setIsPlaying(true)}
+            onPause={() => setIsPlaying(false)}
+            onEnded={() => {
+              if (hasMultipleVideos) {
+                handleStepVideo(1);
+              }
+            }}
+            className="h-full w-full object-cover object-center"
+          >
+            <source src={activeVideo.src} type="video/mp4" />
+            {activeVideo.fallbackSrc && (
+              <source src={activeVideo.fallbackSrc} type="video/quicktime" />
+            )}
+          </video>
+        ) : (
+          <img
+            src={SITE_CONFIG.heroVideo.posterSrc}
+            alt="NOT RECOVERED mountain backdrop"
+            referrerPolicy="no-referrer"
+            className="h-full w-full object-cover object-center"
+          />
+        )}
       </div>
 
-      {/* Measured contrast scrims so the video stays vivid while copy stays crisp */}
+      {/* Measured contrast scrims */}
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#0B0D10] via-[#0B0D10]/38 to-[#0B0D10]/55"
@@ -207,7 +286,7 @@ export function HeroVideoSection({
                 rel="noopener noreferrer"
                 className="inline-flex min-h-[46px] items-center justify-center bg-[#E8561A] px-7 py-3 text-sm font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase whitespace-nowrap shrink-0 transition-colors duration-200 hover:bg-[#F2672E] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F1F4F7]"
               >
-                Play Now
+                {t.playNow}
               </a>
             ) : (
               <button
@@ -215,7 +294,7 @@ export function HeroVideoSection({
                 onClick={onPlayClick}
                 className="inline-flex min-h-[46px] items-center justify-center bg-[#E8561A] px-7 py-3 text-sm font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase whitespace-nowrap shrink-0 transition-colors duration-200 hover:bg-[#F2672E] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#F1F4F7]"
               >
-                Play Now
+                {t.playNow}
               </button>
             )}
 
@@ -223,75 +302,127 @@ export function HeroVideoSection({
               href="#media-archive"
               className="inline-flex min-h-[46px] items-center justify-center gap-2 border border-[#F1F4F7]/25 bg-[#0B0D10]/50 px-6 py-3 text-sm font-medium text-[#F1F4F7] whitespace-nowrap shrink-0 transition-colors duration-200 hover:border-[#F1F4F7]/55 hover:bg-[#0B0D10]/75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#E8561A]"
             >
-              <span>View Screenshots</span>
+              <span>{t.viewScreenshots}</span>
               <ArrowDown className="h-4 w-4 text-[#9AA5B1]" aria-hidden="true" />
             </a>
           </div>
         </div>
 
-        {/* Clean functional video playback bar */}
-        <div className="w-full max-w-sm border border-[#F1F4F7]/15 bg-[#0B0D10]/75 p-4 backdrop-blur-sm animate-hero-rise-delay-3">
-          <div className="mb-3 flex items-center justify-between gap-4">
-            <span className="text-xs font-medium tracking-[0.04em] text-[#CFD6DF] truncate">
-              {SITE_CONFIG.heroVideo.label}
-            </span>
-            <span className="font-mono text-xs text-[#9AA5B1] tabular-nums shrink-0">
-              {formatVideoTime(currentTime)} / {formatVideoTime(duration)}
-            </span>
-          </div>
+        {/* Clean functional video playback bar with volume slider & playlist navigation */}
+        {activeVideo && (
+          <div className="w-full max-w-sm border border-[#F1F4F7]/15 bg-[#0B0D10]/78 p-4 backdrop-blur-sm animate-hero-rise-delay-3">
+            <div className="mb-3 flex items-center justify-between gap-3">
+              <span className="truncate text-xs font-medium tracking-[0.04em] text-[#CFD6DF]">
+                {activeVideo.label || t.featuredGameplay}
+              </span>
+              <div className="flex shrink-0 items-center gap-2">
+                {hasMultipleVideos && (
+                  <span className="font-mono text-[11px] text-[#E8561A] tabular-nums">
+                    {safeIndex + 1} / {videos.length}
+                  </span>
+                )}
+                <span className="font-mono text-xs text-[#9AA5B1] tabular-nums">
+                  {formatVideoTime(currentTime)} / {formatVideoTime(duration)}
+                </span>
+              </div>
+            </div>
 
-          <div className="relative mb-3 flex items-center">
-            <div className="h-[3px] w-full bg-[#F1F4F7]/18">
-              <div
-                className="h-full bg-[#E8561A] transition-[width] duration-100"
-                style={{ width: `${progressPercent}%` }}
+            <div className="relative mb-3 flex items-center">
+              <div className="h-[3px] w-full bg-[#F1F4F7]/18">
+                <div
+                  className="h-full bg-[#E8561A] transition-[width] duration-100"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
+              <input
+                type="range"
+                min={0}
+                max={duration || 1}
+                step={0.1}
+                value={currentTime}
+                onChange={handleSeek}
+                aria-label="Seek gameplay video"
+                className="absolute inset-0 h-5 w-full -translate-y-[8px] cursor-pointer opacity-0"
               />
             </div>
-            <input
-              type="range"
-              min={0}
-              max={duration || 1}
-              step={0.1}
-              value={currentTime}
-              onChange={handleSeek}
-              aria-label="Seek gameplay video"
-              className="absolute inset-0 h-5 w-full -translate-y-[8px] cursor-pointer opacity-0"
-            />
-          </div>
 
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                {hasMultipleVideos && (
+                  <button
+                    type="button"
+                    onClick={() => handleStepVideo(-1)}
+                    aria-label={t.prevVideo}
+                    className="inline-flex h-9 w-9 items-center justify-center border border-[#F1F4F7]/15 text-[#CFD6DF] transition-colors hover:border-[#F1F4F7]/40 hover:text-[#F1F4F7] cursor-pointer"
+                  >
+                    <ChevronLeft className="h-4 w-4" />
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  onClick={togglePlay}
+                  aria-label={isPlaying ? t.pause : t.play}
+                  className="inline-flex h-9 items-center gap-1.5 border border-[#F1F4F7]/15 px-3 text-xs font-medium text-[#F1F4F7] transition-colors hover:border-[#F1F4F7]/40 hover:bg-[#F1F4F7]/8 cursor-pointer"
+                >
+                  {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
+                  <span>{isPlaying ? t.pause : t.play}</span>
+                </button>
+
+                {hasMultipleVideos && (
+                  <button
+                    type="button"
+                    onClick={() => handleStepVideo(1)}
+                    aria-label={t.nextVideo}
+                    className="inline-flex h-9 w-9 items-center justify-center border border-[#F1F4F7]/15 text-[#CFD6DF] transition-colors hover:border-[#F1F4F7]/40 hover:text-[#F1F4F7] cursor-pointer"
+                  >
+                    <ChevronRight className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+
               <button
                 type="button"
-                onClick={togglePlay}
-                aria-label={isPlaying ? 'Pause gameplay video' : 'Play gameplay video'}
-                className="inline-flex h-9 items-center gap-1.5 px-3 text-xs font-medium text-[#F1F4F7] border border-[#F1F4F7]/15 transition-colors hover:border-[#F1F4F7]/40 hover:bg-[#F1F4F7]/8 cursor-pointer"
+                onClick={handleFullscreen}
+                aria-label={t.fullscreen}
+                className="inline-flex h-9 w-9 items-center justify-center border border-[#F1F4F7]/15 text-[#CFD6DF] transition-colors hover:border-[#F1F4F7]/40 hover:bg-[#F1F4F7]/8 hover:text-[#F1F4F7] cursor-pointer"
               >
-                {isPlaying ? <Pause className="h-3.5 w-3.5" /> : <Play className="h-3.5 w-3.5" />}
-                <span>{isPlaying ? 'Pause' : 'Play'}</span>
+                <Maximize2 className="h-3.5 w-3.5" />
               </button>
+            </div>
 
+            {/* Volume slider row */}
+            <div className="mt-3 flex items-center gap-2.5 border-t border-[#F1F4F7]/10 pt-3">
               <button
                 type="button"
                 onClick={toggleMute}
-                aria-label={isMuted ? 'Unmute gameplay video' : 'Mute gameplay video'}
-                className="inline-flex h-9 items-center gap-1.5 px-3 text-xs font-medium text-[#F1F4F7] border border-[#F1F4F7]/15 transition-colors hover:border-[#F1F4F7]/40 hover:bg-[#F1F4F7]/8 cursor-pointer"
+                aria-label={isMuted ? t.unmute : t.mute}
+                className="inline-flex h-7 w-7 shrink-0 items-center justify-center text-[#CFD6DF] transition-colors hover:text-[#F1F4F7] cursor-pointer"
               >
-                {isMuted ? <VolumeX className="h-3.5 w-3.5" /> : <Volume2 className="h-3.5 w-3.5" />}
-                <span>{isMuted ? 'Unmute' : 'Sound On'}</span>
+                {isMuted || volume === 0 ? (
+                  <VolumeX className="h-4 w-4" />
+                ) : volume < 0.5 ? (
+                  <Volume1 className="h-4 w-4" />
+                ) : (
+                  <Volume2 className="h-4 w-4" />
+                )}
               </button>
+              <input
+                type="range"
+                min={0}
+                max={1}
+                step={0.01}
+                value={effectiveVolume}
+                onChange={handleVolumeChange}
+                aria-label={t.volume}
+                className="h-1.5 flex-1 cursor-pointer accent-[#E8561A]"
+              />
+              <span className="w-9 shrink-0 text-right font-mono text-[11px] text-[#9AA5B1] tabular-nums">
+                {volumePercent}%
+              </span>
             </div>
-
-            <button
-              type="button"
-              onClick={handleFullscreen}
-              aria-label="Toggle video fullscreen"
-              className="inline-flex h-9 w-9 items-center justify-center text-[#CFD6DF] border border-[#F1F4F7]/15 transition-colors hover:border-[#F1F4F7]/40 hover:text-[#F1F4F7] hover:bg-[#F1F4F7]/8 cursor-pointer"
-            >
-              <Maximize2 className="h-3.5 w-3.5" />
-            </button>
           </div>
-        </div>
+        )}
       </div>
 
       {/* Subtle scroll cue */}

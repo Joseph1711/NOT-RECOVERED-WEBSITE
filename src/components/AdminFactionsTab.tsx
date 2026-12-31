@@ -448,7 +448,7 @@ export function AdminFactionsTab({
                   <div className="min-w-0 flex-1 space-y-1.5">
                     <div className="flex flex-wrap items-center justify-between gap-2">
                       <span className="font-mono text-[10px] tracking-[0.08em] text-[#E8561A] uppercase">
-                        {faction.category}
+                        {faction.category} · {faction.language}
                         {formatDateLabel(faction.createdAt)
                           ? ` · ${formatDateLabel(faction.createdAt)}`
                           : ''}

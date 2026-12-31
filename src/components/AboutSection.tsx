@@ -1,11 +1,16 @@
 import { ABOUT_PILLARS } from '../data/siteContent';
 import { useReveal } from '../hooks/useMotion';
+import type { TranslationPack } from '../utils/i18n';
 
 function PillarRow({
   pillar,
+  localized,
+  corePillarLabel,
   reverse,
 }: {
   pillar: (typeof ABOUT_PILLARS)[number];
+  localized?: TranslationPack['about']['pillars'][number];
+  corePillarLabel: string;
   reverse: boolean;
 }) {
   const rowReveal = useReveal<HTMLElement>(0.12);
@@ -23,15 +28,17 @@ function PillarRow({
         }`}
       >
         <p className="mb-3 font-mono text-xs tracking-[0.12em] text-[#E8561A] tabular-nums">
-          {pillar.number}. Core Pillar
+          {pillar.number}. {corePillarLabel}
         </p>
         <h3 className="font-display text-3xl font-bold tracking-[0.02em] text-[#F1F4F7] sm:text-4xl">
-          {pillar.title}
+          {localized?.title ?? pillar.title}
         </h3>
         <p className="mt-4 max-w-lg text-base leading-relaxed text-[#CFD6DF]">
-          {pillar.description}
+          {localized?.description ?? pillar.description}
         </p>
-        <p className="mt-5 font-mono text-xs text-[#6C7784]">{pillar.captionNote}</p>
+        <p className="mt-5 font-mono text-xs text-[#6C7784]">
+          {localized?.captionNote ?? pillar.captionNote}
+        </p>
       </div>
 
       <div className={`lg:col-span-7 ${reverse ? 'lg:order-1' : 'lg:order-2'}`}>
@@ -39,14 +46,14 @@ function PillarRow({
           <div className="aspect-[16/9] w-full flex-1 overflow-hidden lg:min-h-[300px]">
             <img
               src={pillar.imageSrc}
-              alt={pillar.imageAlt}
+              alt={localized?.imageLabel ?? pillar.imageAlt}
               loading="lazy"
               referrerPolicy="no-referrer"
               className="h-full w-full object-cover object-center transition-transform duration-700 ease-out hover:scale-[1.03]"
             />
           </div>
           <figcaption className="shrink-0 border-t border-[#F1F4F7]/8 px-4 py-2.5 text-xs text-[#9AA5B1]">
-            {pillar.imageLabel}
+            {localized?.imageLabel ?? pillar.imageLabel}
           </figcaption>
         </figure>
       </div>
@@ -54,7 +61,7 @@ function PillarRow({
   );
 }
 
-export function AboutSection() {
+export function AboutSection({ t }: { t: TranslationPack['about'] }) {
   const introReveal = useReveal<HTMLDivElement>();
 
   return (
@@ -72,28 +79,30 @@ export function AboutSection() {
         >
           <div className="lg:col-span-7">
             <p className="mb-2 font-mono text-xs tracking-[0.12em] text-[#E8561A] uppercase">
-              About the Game
+              {t.kicker}
             </p>
             <h2
               id="about-heading"
               className="font-display text-4xl font-bold tracking-[0.02em] text-[#F1F4F7] sm:text-5xl text-balance"
             >
-              Mountain Survival &amp; Rescue Operations
+              {t.title}
             </h2>
           </div>
 
           <div className="lg:col-span-5">
-            <p className="text-base leading-relaxed text-[#9AA5B1]">
-              NOT RECOVERED is a mountain survival and rescue experience on Roblox. Brave severe
-              weather, navigate fog-covered forests and alpine ridges, and work alongside your team
-              to locate and evacuate those left behind.
-            </p>
+            <p className="text-base leading-relaxed text-[#9AA5B1]">{t.description}</p>
           </div>
         </div>
 
         <div>
           {ABOUT_PILLARS.map((pillar, index) => (
-            <PillarRow key={pillar.number} pillar={pillar} reverse={index % 2 === 1} />
+            <PillarRow
+              key={pillar.number}
+              pillar={pillar}
+              localized={t.pillars[index]}
+              corePillarLabel={t.corePillar}
+              reverse={index % 2 === 1}
+            />
           ))}
         </div>
       </div>

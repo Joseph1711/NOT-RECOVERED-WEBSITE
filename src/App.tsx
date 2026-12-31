@@ -30,10 +30,23 @@ import { ImagePlaceholder } from './components/ImagePlaceholder';
 import { AdminPanel } from './components/AdminPanel';
 import { isSupabaseConfigured } from './lib/supabase';
 import { fetchApprovedCommunities } from './lib/communityApi';
-import type { CommunityCategory, PublicCommunity } from './utils/communityValidation';
+import type {
+  CommunityCategory,
+  CommunityLanguage,
+  PublicCommunity,
+} from './utils/communityValidation';
+import {
+  detectInitialLocale,
+  formatText,
+  saveLocale,
+  TRANSLATIONS,
+  type SiteLocale,
+} from './utils/i18n';
+import { isNewYearMidnightWindow, shouldShowNewYearFromUrl } from './utils/newYear';
 import { CommunityHubSection } from './components/CommunityHubSection';
 import { CommunitySubmitModal } from './components/CommunitySubmitModal';
 import { CommunityOwnershipModal } from './components/CommunityOwnershipModal';
+import { NewYearCinematic } from './components/NewYearCinematic';
 import {
   DeerCrossingHorizon,
   DiscoveryToast,
@@ -46,14 +59,33 @@ import {
 } from './components/WildernessEasterEggs';
 
 const ADMIN_SESSION_KEY = 'not-recovered-admin-unlocked';
+const NEW_YEAR_DISMISSED_KEY = 'not-recovered-newyear-dismissed';
+
+function hasDismissedNewYear(year: number): boolean {
+  try {
+    return window.sessionStorage.getItem(NEW_YEAR_DISMISSED_KEY) === String(year);
+  } catch {
+    return false;
+  }
+}
 
 export default function App() {
   const sectionIds = useMemo(() => NAV_ITEMS.map((item) => item.id), []);
   const activeSection = useActiveSection(sectionIds);
   const scrollProgress = useScrollProgress();
 
+  const [locale, setLocale] = useState<SiteLocale>(() => detectInitialLocale());
+  const t = TRANSLATIONS[locale];
+
   const [content, setContent] = useState<EditableContentState>(() => loadEditableContent());
   const communityLinks = useMemo(() => resolveCommunityLinks(content), [content]);
+
+  const [newYearOpen, setNewYearOpen] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    if (shouldShowNewYearFromUrl(window.location.search)) return true;
+    const now = new Date();
+    return isNewYearMidnightWindow(now) && !hasDismissedNewYear(now.getFullYear());
+  });
 
   const [adminOpen, setAdminOpen] = useState(false);
   const [adminUnlocked, setAdminUnlocked] = useState(() => {
@@ -78,13 +110,48 @@ export default function App() {
   const [hubLoading, setHubLoading] = useState(isSupabaseConfigured);
   const [hubError, setHubError] = useState('');
   const [hubCategory, setHubCategory] = useState<'All' | CommunityCategory>('All');
+  const [hubLanguage, setHubLanguage] = useState<'All' | CommunityLanguage>('All');
   const [hubSearch, setHubSearch] = useState('');
   const [submitModalOpen, setSubmitModalOpen] = useState(false);
   const [ownershipTarget, setOwnershipTarget] = useState<PublicCommunity | null>(null);
 
+  const handleLocaleChange = useCallback((next: SiteLocale) => {
+    setLocale(next);
+    saveLocale(next);
+  }, []);
+
+  useEffect(() => {
+    document.documentElement.lang = locale;
+  }, [locale]);
+
+  // Trigger New Year cinematic automatically when local time hits Jan 1 00:00–00:59
+  useEffect(() => {
+    const checkMidnight = () => {
+      const now = new Date();
+      if (isNewYearMidnightWindow(now) && !hasDismissedNewYear(now.getFullYear())) {
+        setNewYearOpen(true);
+      }
+    };
+    const interval = window.setInterval(checkMidnight, 15000);
+    return () => window.clearInterval(interval);
+  }, []);
+
+  const handleCloseNewYear = useCallback(() => {
+    setNewYearOpen(false);
+    const now = new Date();
+    if (isNewYearMidnightWindow(now)) {
+      try {
+        window.sessionStorage.setItem(NEW_YEAR_DISMISSED_KEY, String(now.getFullYear()));
+      } catch {
+        // Ignore sessionStorage restrictions
+      }
+    }
+  }, []);
+
   const fetchHubCommunities = useCallback(
     async (
       category: 'All' | CommunityCategory = hubCategory,
+      language: 'All' | CommunityLanguage = hubLanguage,
       query: string = hubSearch
     ) => {
       if (!isSupabaseConfigured) {
@@ -96,7 +163,7 @@ export default function App() {
       setHubLoading(true);
       setHubError('');
       try {
-        const rows = await fetchApprovedCommunities({ category, query });
+        const rows = await fetchApprovedCommunities({ category, language, query });
         setHubCommunities(rows);
       } catch (err) {
         setHubError(
@@ -108,16 +175,16 @@ export default function App() {
         setHubLoading(false);
       }
     },
-    [hubCategory, hubSearch]
+    [hubCategory, hubLanguage, hubSearch]
   );
 
   useEffect(() => {
     if (!isSupabaseConfigured) return;
     const timer = window.setTimeout(() => {
-      void fetchHubCommunities(hubCategory, hubSearch);
+      void fetchHubCommunities(hubCategory, hubLanguage, hubSearch);
     }, 180);
     return () => window.clearTimeout(timer);
-  }, [hubCategory, hubSearch, fetchHubCommunities]);
+  }, [hubCategory, hubLanguage, hubSearch, fetchHubCommunities]);
 
   useEffect(() => {
     return () => {
@@ -224,37 +291,44 @@ export default function App() {
         robloxUrl={content.robloxUrl || null}
         activeSection={activeSection}
         scrollProgress={scrollProgress}
+        locale={locale}
+        onLocaleChange={handleLocaleChange}
         onPlayClick={handlePlayClick}
         onAdminTrigger={() => setAdminOpen(true)}
+        t={t.nav}
       />
 
       <main>
         <HeroVideoSection
           siteTitle={content.siteTitle}
-          subtitle={content.subtitle}
-          tagline={content.tagline}
+          subtitle={locale === 'es' ? t.hero.subtitle : content.subtitle}
+          tagline={locale === 'es' ? t.hero.tagline : content.tagline}
           robloxUrl={content.robloxUrl || null}
+          videos={content.heroVideos}
           onPlayClick={handlePlayClick}
+          t={t.hero}
         />
-        <GallerySection items={content.gallery} onOpenImage={setLightboxIndex} />
+        <GallerySection items={content.gallery} onOpenImage={setLightboxIndex} t={t.gallery} />
         <DeerCrossingHorizon
           discovered={discoveredEggs.includes('stag')}
           onDiscover={handleDiscoverEgg}
         />
-        <AboutSection />
+        <AboutSection t={t.about} />
         <EquipmentSection
           items={content.equipment}
           onSelectEquipment={setSelectedEquipment}
+          t={t.equipment}
         />
         <DistantDistressHorizon
           discovered={discoveredEggs.includes('flare')}
           onDiscover={handleDiscoverEgg}
         />
-        <NewsSection entries={content.news} onSelectNews={setSelectedNews} />
+        <NewsSection entries={content.news} onSelectNews={setSelectedNews} t={t.news} />
         <CommunitySection
           links={communityLinks}
           approvalNotice={content.approvalNotice}
           onPendingLink={setPendingLink}
+          t={t.community}
         />
         <CommunityHubSection
           configured={isSupabaseConfigured}
@@ -262,12 +336,15 @@ export default function App() {
           loading={hubLoading}
           error={hubError}
           selectedCategory={hubCategory}
+          selectedLanguage={hubLanguage}
           searchQuery={hubSearch}
           onCategoryChange={setHubCategory}
+          onLanguageChange={setHubLanguage}
           onSearchChange={setHubSearch}
-          onRetry={() => void fetchHubCommunities(hubCategory, hubSearch)}
+          onRetry={() => void fetchHubCommunities(hubCategory, hubLanguage, hubSearch)}
           onOpenSubmit={() => setSubmitModalOpen(true)}
           onOpenOwnership={setOwnershipTarget}
+          t={t.hub}
         />
         <RidgeBeaconHorizon
           discovered={discoveredEggs.includes('beacon')}
@@ -275,7 +352,14 @@ export default function App() {
         />
       </main>
 
-      <Footer siteTitle={content.siteTitle} />
+      <Footer
+        siteTitle={content.siteTitle}
+        locale={locale}
+        onLocaleChange={handleLocaleChange}
+        onOpenNewYear={() => setNewYearOpen(true)}
+        navT={t.nav}
+        t={t.footer}
+      />
 
       {/* Fullscreen Lightbox for field screenshots */}
       <LightboxModal
@@ -380,22 +464,20 @@ export default function App() {
       <InfoModal
         isOpen={pendingLink !== null}
         title={pendingLink?.title ?? ''}
-        kicker="Link Coming Soon"
+        kicker={t.common.linkComingSoon}
         onClose={() => setPendingLink(null)}
       >
         {pendingLink && (
           <div className="space-y-5">
             <p className="text-base leading-relaxed text-[#CFD6DF]">
-              The official link for{' '}
-              <strong className="font-semibold text-[#F1F4F7]">{pendingLink.title}</strong> is not
-              available yet.
+              {formatText(t.common.linkUnavailable, { title: pendingLink.title })}
             </p>
             <button
               type="button"
               onClick={() => setPendingLink(null)}
               className="inline-flex min-h-[42px] items-center justify-center bg-[#E8561A] px-6 py-2 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase transition-colors hover:bg-[#F2672E] cursor-pointer"
             >
-              Close
+              {t.common.close}
             </button>
           </div>
         )}
@@ -418,19 +500,31 @@ export default function App() {
         onLock={handleLockAdmin}
         onSave={handleSaveContent}
         onReset={handleResetContent}
-        onFactionsChanged={() => void fetchHubCommunities(hubCategory, hubSearch)}
+        onFactionsChanged={() => void fetchHubCommunities(hubCategory, hubLanguage, hubSearch)}
       />
 
       {/* Community Hub Modals */}
       <CommunitySubmitModal
         isOpen={submitModalOpen}
         onClose={() => setSubmitModalOpen(false)}
-        onSubmitted={() => void fetchHubCommunities(hubCategory, hubSearch)}
+        onSubmitted={() => void fetchHubCommunities(hubCategory, hubLanguage, hubSearch)}
+        t={t.submitModal}
       />
 
       <CommunityOwnershipModal
         community={ownershipTarget}
         onClose={() => setOwnershipTarget(null)}
+      />
+
+      {/* Midnight Worldwide New Year Alpine Waterfall Cinematic */}
+      <NewYearCinematic
+        isOpen={newYearOpen}
+        onClose={handleCloseNewYear}
+        kicker={t.newYear.kicker}
+        headline={t.newYear.headline}
+        subtext={t.newYear.subtext}
+        closeLabel={t.newYear.close}
+        editionLabel={t.newYear.replayHint}
       />
     </div>
   );

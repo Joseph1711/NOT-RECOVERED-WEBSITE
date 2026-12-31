@@ -8,13 +8,15 @@ import {
 import { countByEquipmentCategory, filterEquipment } from '../utils/catalog';
 import { useReveal } from '../hooks/useMotion';
 import { ImagePlaceholder } from './ImagePlaceholder';
+import { formatText, type TranslationPack } from '../utils/i18n';
 
 interface EquipmentSectionProps {
   items: EquipmentItem[];
   onSelectEquipment: (item: EquipmentItem) => void;
+  t: TranslationPack['equipment'];
 }
 
-export function EquipmentSection({ items, onSelectEquipment }: EquipmentSectionProps) {
+export function EquipmentSection({ items, onSelectEquipment, t }: EquipmentSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<EquipmentCategory>('All');
   const [searchQuery, setSearchQuery] = useState('');
   const headerReveal = useReveal<HTMLDivElement>();
@@ -44,23 +46,22 @@ export function EquipmentSection({ items, onSelectEquipment }: EquipmentSectionP
         >
           <div className="max-w-2xl">
             <p className="mb-2 font-mono text-xs tracking-[0.12em] text-[#E8561A] uppercase">
-              Equipment Catalog
+              {t.kicker}
             </p>
             <h2
               id="equipment-heading"
               className="font-display text-4xl font-bold tracking-[0.02em] text-[#F1F4F7] sm:text-5xl text-balance"
             >
-              Gear &amp; Vehicles
+              {t.title}
             </h2>
             <p className="mt-3 text-sm leading-relaxed text-[#9AA5B1] sm:text-base">
-              Explore the vehicles, recon tech, outerwear, and rescue tools built for mountain
-              operations in NOT RECOVERED.
+              {t.description}
             </p>
           </div>
 
           <div className="relative w-full lg:max-w-xs">
             <label htmlFor="equipment-search" className="sr-only">
-              Search equipment catalog
+              {t.searchLabel}
             </label>
             <Search
               aria-hidden="true"
@@ -71,7 +72,7 @@ export function EquipmentSection({ items, onSelectEquipment }: EquipmentSectionP
               type="text"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Search gear or categories..."
+              placeholder={t.searchPlaceholder}
               className="h-11 w-full border border-[#F1F4F7]/14 bg-[#14181F] pl-10 pr-9 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] transition-colors focus:border-[#E8561A] focus:outline-none"
             />
             {searchQuery && (
@@ -119,23 +120,21 @@ export function EquipmentSection({ items, onSelectEquipment }: EquipmentSectionP
           </div>
 
           <p className="font-mono text-xs text-[#9AA5B1] tabular-nums shrink-0">
-            Showing {filteredItems.length} of {items.length} items
+            {formatText(t.showing, { shown: filteredItems.length, total: items.length })}
           </p>
         </div>
 
         {/* Catalog grid or empty state */}
         {filteredItems.length === 0 ? (
           <div className="flex flex-col items-center justify-center border border-dashed border-[#F1F4F7]/18 bg-[#12161C] px-6 py-16 text-center">
-            <p className="font-display text-2xl font-bold text-[#F1F4F7]">No matching items found</p>
-            <p className="mt-2 max-w-md text-sm text-[#9AA5B1]">
-              Try selecting a different category or clearing your search query.
-            </p>
+            <p className="font-display text-2xl font-bold text-[#F1F4F7]">{t.emptyTitle}</p>
+            <p className="mt-2 max-w-md text-sm text-[#9AA5B1]">{t.emptyDesc}</p>
             <button
               type="button"
               onClick={resetFilters}
               className="mt-6 inline-flex min-h-[40px] items-center justify-center border border-[#F1F4F7]/25 px-5 py-2 text-xs font-semibold tracking-[0.06em] text-[#F1F4F7] uppercase transition-colors hover:border-[#E8561A] hover:text-[#E8561A] cursor-pointer"
             >
-              Reset filters
+              {t.resetFilters}
             </button>
           </div>
         ) : (
@@ -159,7 +158,7 @@ export function EquipmentSection({ items, onSelectEquipment }: EquipmentSectionP
                   ) : (
                     <ImagePlaceholder
                       label={item.imageNote}
-                      sublabel="Photo coming soon"
+                      sublabel={t.photoComingSoon}
                       aspectClass="aspect-[4/3]"
                     />
                   )}
@@ -190,7 +189,7 @@ export function EquipmentSection({ items, onSelectEquipment }: EquipmentSectionP
                       onClick={() => onSelectEquipment(item)}
                       className="inline-flex items-center gap-1 text-xs font-semibold text-[#E8561A] transition-colors hover:text-[#F2672E] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8561A]"
                     >
-                      <span>View details</span>
+                      <span>{t.viewDetails}</span>
                       <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
                     </button>
                   </div>

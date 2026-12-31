@@ -142,9 +142,9 @@ export function CommunityOwnershipModal({
           ) : (
             <form onSubmit={handleSubmit} className="space-y-4" noValidate>
               <p className="text-xs leading-relaxed text-[#9AA5B1]">
-                Share your Discord/Roblox handle, how staff can confirm you own{' '}
-                <strong className="text-[#F1F4F7]">{community.name}</strong>, and any updates you
-                would like made to the listing.
+                Share your full Discord username (not display name or Roblox name), how staff can
+                confirm you own <strong className="text-[#F1F4F7]">{community.name}</strong>, and
+                any updates you would like made to the listing.
               </p>
 
               {/* Honeypot */}
@@ -165,15 +165,15 @@ export function CommunityOwnershipModal({
                   htmlFor="ownership-name"
                   className="mb-1.5 block text-xs font-medium text-[#CFD6DF]"
                 >
-                  Your Name / Discord Handle *
+                  Full Discord Username *
                 </label>
                 <input
                   id="ownership-name"
                   type="text"
-                  maxLength={60}
+                  maxLength={37}
                   value={requesterName}
                   onChange={(e) => setRequesterName(e.target.value)}
-                  placeholder="e.g. @commander_alex"
+                  placeholder="e.g. commander_alex"
                   className="h-10 w-full border border-[#F1F4F7]/15 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
                 />
               </div>

@@ -8,13 +8,15 @@ import {
 import { filterNews } from '../utils/catalog';
 import { useReveal } from '../hooks/useMotion';
 import { ImagePlaceholder } from './ImagePlaceholder';
+import type { TranslationPack } from '../utils/i18n';
 
 interface NewsSectionProps {
   entries: NewsEntry[];
   onSelectNews: (entry: NewsEntry) => void;
+  t: TranslationPack['news'];
 }
 
-export function NewsSection({ entries, onSelectNews }: NewsSectionProps) {
+export function NewsSection({ entries, onSelectNews, t }: NewsSectionProps) {
   const [selectedCategory, setSelectedCategory] = useState<NewsCategory>('All');
   const headerReveal = useReveal<HTMLDivElement>();
 
@@ -38,13 +40,13 @@ export function NewsSection({ entries, onSelectNews }: NewsSectionProps) {
         >
           <div>
             <p className="mb-2 font-mono text-xs tracking-[0.12em] text-[#E8561A] uppercase">
-              News &amp; Updates
+              {t.kicker}
             </p>
             <h2
               id="news-heading"
               className="font-display text-4xl font-bold tracking-[0.02em] text-[#F1F4F7] sm:text-5xl text-balance"
             >
-              Announcements &amp; Update History
+              {t.title}
             </h2>
           </div>
 
@@ -90,7 +92,7 @@ export function NewsSection({ entries, onSelectNews }: NewsSectionProps) {
                 ) : (
                   <ImagePlaceholder
                     label={entry.imageNeededLabel}
-                    sublabel="Photo coming soon"
+                    sublabel={t.photoComingSoon}
                     aspectClass="aspect-[16/9]"
                   />
                 )}
@@ -116,7 +118,7 @@ export function NewsSection({ entries, onSelectNews }: NewsSectionProps) {
                   onClick={() => onSelectNews(entry)}
                   className="mt-6 inline-flex items-center gap-2 self-start text-xs font-semibold tracking-[0.06em] text-[#F1F4F7] uppercase transition-colors hover:text-[#E8561A] cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#E8561A]"
                 >
-                  <span>Read entry</span>
+                  <span>{t.readEntry}</span>
                   <ArrowRight
                     className="h-3.5 w-3.5 transition-transform duration-200 group-hover:translate-x-1"
                     aria-hidden="true"
