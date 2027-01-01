@@ -288,3 +288,232 @@ grant execute on function public.staff_list_community_hub(text) to anon, authent
 grant execute on function public.staff_update_community_status(text, bigint, text, text) to anon, authenticated;
 grant execute on function public.staff_delete_community(text, bigint) to anon, authenticated;
 grant execute on function public.staff_review_ownership_request(text, bigint, text, text) to anon, authenticated;
+
+-- =====================================================================
+-- 4. Shared Live Site Content (Real-time sync across ALL devices)
+-- =====================================================================
+
+create table if not exists public.site_content (
+  id int primary key check (id = 1),
+  payload jsonb not null default '{}'::jsonb,
+  updated_at timestamptz not null default now()
+);
+
+alter table public.site_content enable row level security;
+
+drop policy if exists "site_content_public_read" on public.site_content;
+create policy "site_content_public_read" on public.site_content
+  for select using (true);
+
+create or replace function public.staff_save_site_content(
+  p_passphrase text,
+  p_payload jsonb
+)
+returns timestamptz
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_updated_at timestamptz;
+begin
+  if not public.verify_staff_passphrase(p_passphrase) then
+    raise exception 'Invalid staff passphrase.';
+  end if;
+  if p_payload is null or jsonb_typeof(p_payload) <> 'object' then
+    raise exception 'Invalid site content payload.';
+  end if;
+  if octet_length(p_payload::text) > 12000000 then
+    raise exception 'Site content payload is too large (max 12 MB).';
+  end if;
+
+  insert into public.site_content (id, payload, updated_at)
+  values (1, p_payload, now())
+  on conflict (id) do update
+    set payload = excluded.payload,
+        updated_at = now()
+  returning updated_at into v_updated_at;
+
+  return v_updated_at;
+end;
+$$;
+
+create or replace function public.staff_reset_site_content(
+  p_passphrase text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+  if not public.verify_staff_passphrase(p_passphrase) then
+    raise exception 'Invalid staff passphrase.';
+  end if;
+
+  delete from public.site_content where id = 1;
+end;
+$$;
+
+grant select on table public.site_content to anon, authenticated;
+grant execute on function public.staff_save_site_content(text, jsonb) to anon, authenticated;
+grant execute on function public.staff_reset_site_content(text) to anon, authenticated;
+
+-- Enable Supabase Realtime so every connected visitor updates instantly
+do $$
+begin
+  alter publication supabase_realtime add table public.site_content;
+exception
+  when duplicate_object then null;
+  when undefined_object then null;
+end;
+$$;
+
+do $$
+begin
+  alter publication supabase_realtime add table public.communities;
+exception
+  when duplicate_object then null;
+  when undefined_object then null;
+end;
+$$;
+
+-- =====================================================================
+-- 5. Shared Media Storage (Videos & Photos visible to ALL visitors)
+--    Ticketed uploads: only the bcrypt-verified Staff passphrase can
+--    mint a single-use 10-minute upload ticket for a random UUID path.
+-- =====================================================================
+
+create table if not exists public.upload_tickets (
+  object_path text primary key,
+  expires_at timestamptz not null
+);
+
+alter table public.upload_tickets enable row level security;
+revoke all on table public.upload_tickets from public, anon, authenticated;
+
+create or replace function public.has_valid_upload_ticket(p_object_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.upload_tickets
+    where object_path = p_object_path
+      and expires_at > now()
+  );
+$$;
+
+revoke all on function public.has_valid_upload_ticket(text) from public;
+grant execute on function public.has_valid_upload_ticket(text) to anon, authenticated;
+
+create or replace function public.staff_create_media_upload_ticket(
+  p_passphrase text,
+  p_kind text,
+  p_ext text
+)
+returns text
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+declare
+  v_kind text := lower(trim(coalesce(p_kind, '')));
+  v_ext text := regexp_replace(lower(trim(coalesce(p_ext, ''))), '^\.', '');
+  v_path text;
+begin
+  if not public.verify_staff_passphrase(p_passphrase) then
+    raise exception 'Invalid staff passphrase.';
+  end if;
+
+  if v_kind not in ('video', 'image') then
+    raise exception 'Invalid media kind.';
+  end if;
+
+  if v_kind = 'video' and v_ext not in ('mp4', 'mov', 'webm', 'm4v', 'mkv', 'avi', 'ogv', 'ogg', '3gp', 'wmv', 'flv') then
+    raise exception 'Unsupported video extension.';
+  end if;
+
+  if v_kind = 'image' and v_ext not in ('png', 'jpg', 'jpeg', 'webp', 'gif') then
+    raise exception 'Unsupported image extension.';
+  end if;
+
+  delete from public.upload_tickets where expires_at <= now();
+
+  v_path := v_kind || 's/' || encode(extensions.gen_random_bytes(16), 'hex') || '.' || v_ext;
+  insert into public.upload_tickets (object_path, expires_at)
+  values (v_path, now() + interval '10 minutes');
+
+  return v_path;
+end;
+$$;
+
+create or replace function public.staff_consume_media_upload_ticket(
+  p_passphrase text,
+  p_object_path text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+  if not public.verify_staff_passphrase(p_passphrase) then
+    raise exception 'Invalid staff passphrase.';
+  end if;
+
+  delete from public.upload_tickets where object_path = p_object_path;
+end;
+$$;
+
+create or replace function public.staff_delete_site_media(
+  p_passphrase text,
+  p_object_path text
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, storage, extensions
+as $$
+begin
+  if not public.verify_staff_passphrase(p_passphrase) then
+    raise exception 'Invalid staff passphrase.';
+  end if;
+
+  if p_object_path is null or p_object_path !~ '^(videos|images)/[a-f0-9]{32}\.[a-z0-9]{2,4}$' then
+    raise exception 'Invalid media path.';
+  end if;
+
+  delete from storage.objects
+  where bucket_id = 'site-media'
+    and name = p_object_path;
+end;
+$$;
+
+grant execute on function public.staff_create_media_upload_ticket(text, text, text) to anon, authenticated;
+grant execute on function public.staff_consume_media_upload_ticket(text, text) to anon, authenticated;
+grant execute on function public.staff_delete_site_media(text, text) to anon, authenticated;
+
+insert into storage.buckets (id, name, public, file_size_limit)
+values ('site-media', 'site-media', true, 52428800)
+on conflict (id) do update
+  set public = true,
+      file_size_limit = 52428800;
+
+drop policy if exists "site_media_public_read" on storage.objects;
+create policy "site_media_public_read" on storage.objects
+  for select to anon, authenticated
+  using (bucket_id = 'site-media');
+
+drop policy if exists "site_media_ticketed_insert" on storage.objects;
+create policy "site_media_ticketed_insert" on storage.objects
+  for insert to anon, authenticated
+  with check (
+    bucket_id = 'site-media'
+    and public.has_valid_upload_ticket(name)
+  );
+
+

@@ -20,9 +20,18 @@ import {
 } from '../data/siteContent';
 import { verifyAdminPassphrase } from '../utils/adminAuth';
 import type { EditableContentState } from '../utils/contentStore';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { AdminImageUploader } from './AdminImageUploader';
 import { AdminFactionsTab } from './AdminFactionsTab';
 import { AdminVideosTab } from './AdminVideosTab';
+
+export interface SaveContentResult {
+  ok: boolean;
+  error?: string;
+  needsPassphrase?: boolean;
+  syncedToCloud?: boolean;
+  skippedLocalVideoCount?: number;
+}
 
 interface AdminPanelProps {
   isOpen: boolean;
@@ -31,8 +40,8 @@ interface AdminPanelProps {
   onClose: () => void;
   onUnlock: () => void;
   onLock: () => void;
-  onSave: (next: EditableContentState) => { ok: boolean; error?: string };
-  onReset: () => void;
+  onSave: (next: EditableContentState, staffPassphrase: string) => Promise<SaveContentResult>;
+  onReset: (staffPassphrase: string) => Promise<SaveContentResult>;
   onFactionsChanged?: () => void;
 }
 
@@ -57,9 +66,14 @@ export function AdminPanel({
 
   const [tab, setTab] = useState<AdminTab>('general');
   const [draft, setDraft] = useState<EditableContentState>(content);
-  const [savedToast, setSavedToast] = useState(false);
+  const [savedToast, setSavedToast] = useState('');
   const [saveError, setSaveError] = useState('');
+  const [saving, setSaving] = useState(false);
+  const [resetting, setResetting] = useState(false);
   const [confirmReset, setConfirmReset] = useState(false);
+  const [needsCloudPass, setNeedsCloudPass] = useState(false);
+  const [cloudPassInput, setCloudPassInput] = useState('');
+  const [showCloudPass, setShowCloudPass] = useState(false);
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -68,13 +82,18 @@ export function AdminPanel({
     }
   }, [tab]);
 
+  const prevOpenRef = useRef(false);
+
   useEffect(() => {
-    if (isOpen) {
+    if (isOpen && !prevOpenRef.current) {
       setDraft(content);
       setAuthError('');
       setSaveError('');
+      setSavedToast('');
+      setNeedsCloudPass(false);
       setConfirmReset(false);
     }
+    prevOpenRef.current = isOpen;
   }, [isOpen, content]);
 
   useEffect(() => {
@@ -117,14 +136,76 @@ export function AdminPanel({
     }
   };
 
-  const handleSave = () => {
+  const handleSave = async (overridePassphrase?: string) => {
+    const activePass = (overridePassphrase ?? sessionPassphrase).trim();
+    if (isSupabaseConfigured && !activePass) {
+      setNeedsCloudPass(true);
+      setSaveError('Confirma tu contraseña de staff para publicar los cambios en tiempo real.');
+      return;
+    }
+
+    setSaving(true);
     setSaveError('');
-    const result = onSave(draft);
-    if (result.ok) {
-      setSavedToast(true);
-      window.setTimeout(() => setSavedToast(false), 2200);
-    } else {
-      setSaveError(result.error ?? 'Could not save changes.');
+    setSavedToast('');
+    try {
+      const result = await onSave(draft, activePass);
+      if (result.ok) {
+        if (activePass) {
+          setSessionPassphrase(activePass);
+          setCloudPassInput('');
+          setNeedsCloudPass(false);
+        }
+        const skipped = result.skippedLocalVideoCount ?? 0;
+        if (result.syncedToCloud) {
+          setSavedToast(
+            skipped > 0
+              ? `Published live (${skipped} local-only video${skipped === 1 ? '' : 's'} skipped)`
+              : 'Published live to all visitors'
+          );
+        } else {
+          setSavedToast('Saved locally');
+        }
+        window.setTimeout(() => setSavedToast(''), 3600);
+      } else {
+        if (result.needsPassphrase) {
+          setNeedsCloudPass(true);
+        }
+        setSaveError(result.error ?? 'Could not save changes.');
+      }
+    } finally {
+      setSaving(false);
+    }
+  };
+
+  const handleResetConfirmed = async () => {
+    const activePass = (cloudPassInput.trim() || sessionPassphrase).trim();
+    if (isSupabaseConfigured && !activePass) {
+      setNeedsCloudPass(true);
+      setConfirmReset(false);
+      setSaveError('Confirma tu contraseña de staff para restablecer el sitio en todos los dispositivos.');
+      return;
+    }
+    setResetting(true);
+    setSaveError('');
+    try {
+      const result = await onReset(activePass);
+      if (result.ok) {
+        if (activePass) {
+          setSessionPassphrase(activePass);
+          setCloudPassInput('');
+          setNeedsCloudPass(false);
+        }
+        setConfirmReset(false);
+        setSavedToast(result.syncedToCloud ? 'Defaults restored live' : 'Defaults restored locally');
+        window.setTimeout(() => setSavedToast(''), 3000);
+      } else {
+        if (result.needsPassphrase) {
+          setNeedsCloudPass(true);
+        }
+        setSaveError(result.error ?? 'Could not reset site content.');
+      }
+    } finally {
+      setResetting(false);
     }
   };
 
@@ -328,8 +409,9 @@ export function AdminPanel({
             </button>
 
             <p className="text-[11px] leading-relaxed text-[#6C7784]">
-              Changes and uploaded photos are saved locally in this browser and can be exported as
-              JSON for publishing.
+              {isSupabaseConfigured
+                ? 'Changes publish in real time to every visitor across all devices via Supabase.'
+                : 'Supabase is not connected yet — changes save locally in this browser.'}
             </p>
           </form>
         </div>
@@ -370,7 +452,9 @@ export function AdminPanel({
                 Staff Admin Panel
               </h2>
               <p className="text-[11px] text-[#9AA5B1]">
-                Upload photos directly from your device · Save locally or export JSON
+                {isSupabaseConfigured
+                  ? 'Live sync enabled · Published changes update all visitors in real time'
+                  : 'Local preview mode · Connect Supabase to sync across all devices'}
               </p>
             </div>
           </div>
@@ -527,6 +611,8 @@ export function AdminPanel({
           {tab === 'videos' && (
             <AdminVideosTab
               videos={draft.heroVideos}
+              staffPassphrase={sessionPassphrase}
+              onPassphraseVerified={setSessionPassphrase}
               onChange={(next) => setDraft({ ...draft, heroVideos: next })}
             />
           )}
@@ -571,6 +657,7 @@ export function AdminPanel({
                     label="Screenshot Image"
                     value={photo.src || null}
                     aspectClass="aspect-[16/9]"
+                    staffPassphrase={sessionPassphrase}
                     onChange={(dataUrl) => updateGallery(idx, { src: dataUrl ?? '' })}
                   />
 
@@ -635,6 +722,7 @@ export function AdminPanel({
                     label="Item Photo"
                     value={item.imageSrc}
                     aspectClass="aspect-[4/3]"
+                    staffPassphrase={sessionPassphrase}
                     onChange={(dataUrl) =>
                       updateEquipment(idx, {
                         imageSrc: dataUrl,
@@ -730,6 +818,7 @@ export function AdminPanel({
                     label="Banner Photo"
                     value={entry.imageSrc}
                     aspectClass="aspect-[16/9]"
+                    staffPassphrase={sessionPassphrase}
                     onChange={(dataUrl) => updateNews(idx, { imageSrc: dataUrl })}
                   />
 
@@ -806,56 +895,106 @@ export function AdminPanel({
 
         {/* Footer action bar */}
         {tab !== 'factions' && (
-        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-t border-[#F1F4F7]/10 bg-[#0E1115] px-5 py-3.5 sm:px-6">
-          <div>
-            {confirmReset ? (
-              <div className="flex items-center gap-2">
-                <span className="text-xs text-[#CFD6DF]">Restore default site data?</span>
+        <div className="shrink-0 space-y-3 border-t border-[#F1F4F7]/10 bg-[#0E1115] px-5 py-3.5 sm:px-6">
+          {needsCloudPass && isSupabaseConfigured && (
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void handleSave(cloudPassInput);
+              }}
+              className="flex flex-col gap-2 border border-[#E8561A]/40 bg-[#0B0D10] p-3 sm:flex-row sm:items-center"
+            >
+              <span className="shrink-0 text-xs font-medium text-[#CFD6DF]">
+                Staff DB Passphrase:
+              </span>
+              <div className="relative flex-1">
+                <input
+                  type={showCloudPass ? 'text' : 'password'}
+                  value={cloudPassInput}
+                  onChange={(e) => setCloudPassInput(e.target.value)}
+                  placeholder="Enter staff passphrase to publish live"
+                  autoComplete="off"
+                  className="h-9 w-full border border-[#F1F4F7]/18 bg-[#111418] pl-3 pr-9 text-xs text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
+                />
                 <button
                   type="button"
-                  onClick={() => {
-                    onReset();
-                    setConfirmReset(false);
-                  }}
-                  className="bg-[#F2672E] px-3 py-1.5 text-xs font-semibold text-[#F1F4F7] cursor-pointer"
+                  onClick={() => setShowCloudPass((prev) => !prev)}
+                  aria-label={showCloudPass ? 'Hide passphrase' : 'Show passphrase'}
+                  className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-[#9AA5B1] hover:text-[#F1F4F7] cursor-pointer"
                 >
-                  Confirm Reset
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setConfirmReset(false)}
-                  className="border border-[#F1F4F7]/20 px-3 py-1.5 text-xs text-[#9AA5B1] hover:text-[#F1F4F7] cursor-pointer"
-                >
-                  Cancel
+                  {showCloudPass ? <EyeOff className="h-3.5 w-3.5" /> : <Eye className="h-3.5 w-3.5" />}
                 </button>
               </div>
-            ) : (
+              <button
+                type="submit"
+                disabled={saving || !cloudPassInput.trim()}
+                className="inline-flex h-9 shrink-0 items-center justify-center bg-[#E8561A] px-4 text-[11px] font-semibold tracking-[0.06em] text-[#F1F4F7] uppercase hover:bg-[#F2672E] disabled:opacity-50 cursor-pointer"
+              >
+                {saving ? 'Publishing...' : 'Confirm & Publish'}
+              </button>
+            </form>
+          )}
+
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              {confirmReset ? (
+                <div className="flex items-center gap-2">
+                  <span className="text-xs text-[#CFD6DF]">
+                    {isSupabaseConfigured
+                      ? 'Restore defaults for all visitors?'
+                      : 'Restore default site data?'}
+                  </span>
+                  <button
+                    type="button"
+                    disabled={resetting}
+                    onClick={() => void handleResetConfirmed()}
+                    className="bg-[#F2672E] px-3 py-1.5 text-xs font-semibold text-[#F1F4F7] disabled:opacity-60 cursor-pointer"
+                  >
+                    {resetting ? 'Resetting...' : 'Confirm Reset'}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setConfirmReset(false)}
+                    className="border border-[#F1F4F7]/20 px-3 py-1.5 text-xs text-[#9AA5B1] hover:text-[#F1F4F7] cursor-pointer"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              ) : (
+                <button
+                  type="button"
+                  onClick={() => setConfirmReset(true)}
+                  className="inline-flex h-9 items-center gap-1.5 text-xs font-medium text-[#9AA5B1] transition-colors hover:text-[#F1F4F7] cursor-pointer"
+                >
+                  <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Reset Defaults</span>
+                </button>
+              )}
+            </div>
+
+            <div className="flex flex-wrap items-center gap-3">
+              {saveError && <span className="text-xs font-medium text-[#F2672E]">{saveError}</span>}
+              {savedToast && (
+                <span className="inline-flex items-center gap-1 text-xs font-medium text-[#F1F4F7]">
+                  <Check className="h-3.5 w-3.5 text-[#E8561A]" aria-hidden="true" />
+                  {savedToast}
+                </span>
+              )}
               <button
                 type="button"
-                onClick={() => setConfirmReset(true)}
-                className="inline-flex h-9 items-center gap-1.5 text-xs font-medium text-[#9AA5B1] transition-colors hover:text-[#F1F4F7] cursor-pointer"
+                disabled={saving}
+                onClick={() => void handleSave()}
+                className="inline-flex h-10 items-center justify-center bg-[#E8561A] px-5 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase transition-colors hover:bg-[#F2672E] disabled:opacity-60 cursor-pointer"
               >
-                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
-                <span>Reset Defaults</span>
+                {saving
+                  ? isSupabaseConfigured
+                    ? 'Publishing...'
+                    : 'Saving...'
+                  : isSupabaseConfigured
+                    ? 'Publish Live'
+                    : 'Save Changes'}
               </button>
-            )}
-          </div>
-
-          <div className="flex items-center gap-3">
-            {saveError && <span className="text-xs font-medium text-[#F2672E]">{saveError}</span>}
-            {savedToast && (
-              <span className="inline-flex items-center gap-1 text-xs font-medium text-[#F1F4F7]">
-                <Check className="h-3.5 w-3.5 text-[#E8561A]" aria-hidden="true" />
-                Saved locally
-              </span>
-            )}
-            <button
-              type="button"
-              onClick={handleSave}
-              className="inline-flex h-10 items-center justify-center bg-[#E8561A] px-5 text-xs font-semibold tracking-[0.08em] text-[#F1F4F7] uppercase transition-colors hover:bg-[#F2672E] cursor-pointer"
-            >
-              Save Changes
-            </button>
+            </div>
           </div>
         </div>
         )}

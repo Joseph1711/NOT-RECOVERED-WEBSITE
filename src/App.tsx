@@ -32,6 +32,14 @@ import { ImagePlaceholder } from './components/ImagePlaceholder';
 import { AdminPanel } from './components/AdminPanel';
 import { isSupabaseConfigured } from './lib/supabase';
 import { fetchApprovedCommunities } from './lib/communityApi';
+import {
+  fetchLiveSiteContent,
+  resetLiveSiteContent,
+  saveLiveSiteContent,
+  subscribeToCommunities,
+  subscribeToSiteContent,
+} from './lib/siteContentApi';
+import { prepareContentForCloudSave, shouldApplyRemoteTimestamp } from './utils/siteSync';
 import type {
   CommunityCategory,
   CommunityLanguage,
@@ -80,6 +88,7 @@ export default function App() {
   const t = TRANSLATIONS[locale];
 
   const [content, setContent] = useState<EditableContentState>(() => loadEditableContent());
+  const contentUpdatedAtRef = useRef<string | null>(null);
   const communityLinks = useMemo(() => resolveCommunityLinks(content), [content]);
 
   const [newYearOpen, setNewYearOpen] = useState<boolean>(() => {
@@ -188,6 +197,87 @@ export default function App() {
     return () => window.clearTimeout(timer);
   }, [hubCategory, hubLanguage, hubSearch, fetchHubCommunities]);
 
+  // Keep Community Hub synced in real time across all connected visitors
+  const fetchHubRef = useRef(fetchHubCommunities);
+  useEffect(() => {
+    fetchHubRef.current = fetchHubCommunities;
+  }, [fetchHubCommunities]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let debounceTimer: number | null = null;
+    const scheduleRefresh = () => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        void fetchHubRef.current();
+      }, 250);
+    };
+    const unsubscribe = subscribeToCommunities(scheduleRefresh);
+    return () => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      unsubscribe();
+    };
+  }, []);
+
+  // Load authoritative live site content from Supabase and keep it synced in real time
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    let cancelled = false;
+    let debounceTimer: number | null = null;
+
+    const pullLiveContent = async () => {
+      try {
+        const result = await fetchLiveSiteContent();
+        if (cancelled) return;
+        if (!result.hasRemoteRow) {
+          return;
+        }
+        if (shouldApplyRemoteTimestamp(contentUpdatedAtRef.current, result.updatedAt)) {
+          contentUpdatedAtRef.current = result.updatedAt;
+          setContent(result.content);
+          saveEditableContent(result.content);
+        }
+      } catch {
+        // Keep cached/default content gracefully if offline or schema pending
+      }
+    };
+
+    const schedulePull = () => {
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      debounceTimer = window.setTimeout(() => {
+        debounceTimer = null;
+        void pullLiveContent();
+      }, 200);
+    };
+
+    void pullLiveContent();
+    const unsubscribe = subscribeToSiteContent(schedulePull);
+
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        schedulePull();
+        void fetchHubRef.current();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
+    return () => {
+      cancelled = true;
+      if (debounceTimer !== null) {
+        window.clearTimeout(debounceTimer);
+      }
+      unsubscribe();
+      document.removeEventListener('visibilitychange', onVisibilityChange);
+    };
+  }, []);
+
   useEffect(() => {
     return () => {
       if (toastTimerRef.current !== null) {
@@ -247,24 +337,75 @@ export default function App() {
     }
   }, []);
 
-  const handleSaveContent = useCallback((next: EditableContentState) => {
-    const result = saveEditableContent(next);
-    if (result.ok) {
-      setContent(next);
-      const keepIds = new Set(
-        next.heroVideos
-          .map((v) => extractVideoBlobId(v.src))
-          .filter((id): id is string => id !== null)
-      );
-      void pruneUnusedVideoBlobs(keepIds);
-    }
-    return result;
-  }, []);
+  const handleSaveContent = useCallback(
+    async (next: EditableContentState, staffPassphrase: string) => {
+      if (isSupabaseConfigured) {
+        const cloudResult = await saveLiveSiteContent(staffPassphrase, next);
+        if (!cloudResult.ok) {
+          return {
+            ok: false,
+            error: cloudResult.error,
+            needsPassphrase: cloudResult.needsPassphrase,
+            syncedToCloud: false,
+          };
+        }
 
-  const handleResetContent = useCallback(() => {
+        const { cloudContent } = prepareContentForCloudSave(next);
+        contentUpdatedAtRef.current = cloudResult.updatedAt ?? new Date().toISOString();
+        setContent(cloudContent);
+        saveEditableContent(cloudContent);
+        const keepIds = new Set(
+          cloudContent.heroVideos
+            .map((v) => extractVideoBlobId(v.src))
+            .filter((id): id is string => id !== null)
+        );
+        void pruneUnusedVideoBlobs(keepIds);
+
+        return {
+          ok: true,
+          syncedToCloud: true,
+          skippedLocalVideoCount: cloudResult.skippedLocalVideoCount ?? 0,
+        };
+      }
+
+      const result = saveEditableContent(next);
+      if (result.ok) {
+        setContent(next);
+        const keepIds = new Set(
+          next.heroVideos
+            .map((v) => extractVideoBlobId(v.src))
+            .filter((id): id is string => id !== null)
+        );
+        void pruneUnusedVideoBlobs(keepIds);
+      }
+      return {
+        ...result,
+        syncedToCloud: false,
+      };
+    },
+    []
+  );
+
+  const handleResetContent = useCallback(async (staffPassphrase: string) => {
+    if (isSupabaseConfigured) {
+      const cloudResult = await resetLiveSiteContent(staffPassphrase);
+      if (!cloudResult.ok) {
+        return {
+          ok: false,
+          error: cloudResult.error,
+          needsPassphrase: cloudResult.needsPassphrase,
+          syncedToCloud: false,
+        };
+      }
+      contentUpdatedAtRef.current = cloudResult.updatedAt ?? new Date().toISOString();
+    }
     clearEditableContent();
     void clearAllVideoBlobs();
     setContent(getDefaultEditableContent());
+    return {
+      ok: true,
+      syncedToCloud: isSupabaseConfigured,
+    };
   }, []);
 
   const handlePlayClick = useCallback(() => {

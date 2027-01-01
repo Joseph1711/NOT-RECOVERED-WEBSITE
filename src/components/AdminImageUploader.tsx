@@ -1,18 +1,36 @@
 import { useRef, useState } from 'react';
 import { Trash2, Upload } from 'lucide-react';
 import { formatFileSize, processImageFile } from '../utils/imageUpload';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { uploadSiteMedia } from '../lib/mediaStorageApi';
 
 interface AdminImageUploaderProps {
   value: string | null;
   label: string;
   aspectClass?: string;
+  staffPassphrase?: string;
   onChange: (dataUrl: string | null) => void;
+}
+
+async function dataUrlToBlob(dataUrl: string): Promise<{ blob: Blob; contentType: string; ext: string }> {
+  const res = await fetch(dataUrl);
+  const blob = await res.blob();
+  const contentType = blob.type || 'image/webp';
+  const ext = contentType.includes('jpeg')
+    ? 'jpg'
+    : contentType.includes('png')
+      ? 'png'
+      : contentType.includes('gif')
+        ? 'gif'
+        : 'webp';
+  return { blob, contentType, ext };
 }
 
 export function AdminImageUploader({
   value,
   label,
   aspectClass = 'aspect-[16/10]',
+  staffPassphrase,
   onChange,
 }: AdminImageUploaderProps) {
   const inputRef = useRef<HTMLInputElement | null>(null);
@@ -20,17 +38,38 @@ export function AdminImageUploader({
   const [processing, setProcessing] = useState(false);
   const [error, setError] = useState('');
   const [lastSize, setLastSize] = useState<number | null>(null);
+  const [uploadedToCloud, setUploadedToCloud] = useState(false);
 
   const handleFile = async (file: File | undefined) => {
     if (!file) {
       return;
     }
     setError('');
+    setUploadedToCloud(false);
     setProcessing(true);
 
     try {
       const result = await processImageFile(file);
-      onChange(result.dataUrl);
+      let finalSrc = result.dataUrl;
+
+      if (isSupabaseConfigured && staffPassphrase?.trim()) {
+        try {
+          const { blob, contentType, ext } = await dataUrlToBlob(result.dataUrl);
+          const uploaded = await uploadSiteMedia({
+            file: blob,
+            fileName: `image.${ext}`,
+            kind: 'image',
+            contentType,
+            passphrase: staffPassphrase,
+          });
+          finalSrc = uploaded.publicUrl;
+          setUploadedToCloud(true);
+        } catch {
+          // Graceful fallback: compressed WebP data URL still syncs live inside site_content
+        }
+      }
+
+      onChange(finalSrc);
       setLastSize(result.sizeBytes);
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Failed to process image.');
@@ -50,7 +89,8 @@ export function AdminImageUploader({
         </span>
         {lastSize !== null && (
           <span className="font-mono text-[10px] text-[#6C7784] tabular-nums">
-            Optimized · {formatFileSize(lastSize)}
+            {uploadedToCloud ? 'Cloud · ' : 'Optimized · '}
+            {formatFileSize(lastSize)}
           </span>
         )}
       </div>

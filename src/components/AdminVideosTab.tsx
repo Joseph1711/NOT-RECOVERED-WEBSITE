@@ -12,6 +12,9 @@ import {
 import { getDefaultHeroVideos, type HeroVideoItem } from '../utils/contentStore';
 import { useResolvedVideoSrc } from '../hooks/useResolvedVideoSrc';
 import { saveVideoBlob } from '../utils/videoStore';
+import { isSupabaseConfigured } from '../lib/supabase';
+import { MediaUploadError, uploadSiteMedia } from '../lib/mediaStorageApi';
+import { isSiteMediaUrl } from '../utils/siteSync';
 import {
   VIDEO_FILE_ACCEPT,
   formatVideoSize,
@@ -24,6 +27,8 @@ import { AdminImageUploader } from './AdminImageUploader';
 
 interface AdminVideosTabProps {
   videos: HeroVideoItem[];
+  staffPassphrase: string;
+  onPassphraseVerified: (passphrase: string) => void;
   onChange: (next: HeroVideoItem[]) => void;
 }
 
@@ -73,7 +78,12 @@ function VideoPlaylistPreview({ video }: { video: HeroVideoItem }) {
   );
 }
 
-export function AdminVideosTab({ videos, onChange }: AdminVideosTabProps) {
+export function AdminVideosTab({
+  videos,
+  staffPassphrase,
+  onPassphraseVerified,
+  onChange,
+}: AdminVideosTabProps) {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
   const [mode, setMode] = useState<AddMode>('upload');
   const [newLabel, setNewLabel] = useState('');
@@ -83,8 +93,10 @@ export function AdminVideosTab({ videos, onChange }: AdminVideosTabProps) {
   const [uploading, setUploading] = useState(false);
   const [formError, setFormError] = useState('');
   const [formatNotice, setFormatNotice] = useState('');
+  const [passPrompt, setPassPrompt] = useState('');
+  const [needsPass, setNeedsPass] = useState(false);
 
-  const handleFileUpload = async (file: File | null | undefined) => {
+  const handleFileUpload = async (file: File | null | undefined, overridePass?: string) => {
     if (!file) return;
     setFormError('');
     setFormatNotice('');
@@ -95,6 +107,66 @@ export function AdminVideosTab({ videos, onChange }: AdminVideosTabProps) {
       return;
     }
 
+    if (isSupabaseConfigured) {
+      const activePass = (overridePass ?? passPrompt ?? staffPassphrase).trim() || staffPassphrase.trim();
+      if (!activePass) {
+        setNeedsPass(true);
+        setFormError(
+          'Escribe tu contraseña de staff arriba para subir el video a la nube y que todos lo vean.'
+        );
+        return;
+      }
+
+      setUploading(true);
+      try {
+        const uploaded = await uploadSiteMedia({
+          file,
+          fileName: file.name,
+          kind: 'video',
+          contentType: validation.mimeType,
+          passphrase: activePass,
+        });
+
+        onPassphraseVerified(activePass);
+        setPassPrompt('');
+        setNeedsPass(false);
+
+        const nextItem: HeroVideoItem = {
+          id: `vid-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+          label: newLabel.trim() || validation.suggestedTitle,
+          src: uploaded.publicUrl,
+          posterSrc: newPoster ?? undefined,
+          mimeType: validation.mimeType,
+          fileName: file.name,
+          fileSize: file.size,
+        };
+        onChange([...videos, nextItem]);
+        setNewLabel('');
+        setNewPoster(null);
+        setFormatNotice(
+          validation.formatNote
+            ? `Video subido para todos (${formatVideoSize(file.size)}). ${validation.formatNote} Haz clic en Publish Live.`
+            : `Video "${file.name}" (${formatVideoSize(file.size)}) subido a la nube para todos. Haz clic en Publish Live para activarlo en vivo.`
+        );
+      } catch (err) {
+        if (err instanceof MediaUploadError && err.needsPassphrase) {
+          setNeedsPass(true);
+        }
+        setFormError(
+          err instanceof Error
+            ? err.message
+            : 'No se pudo subir el video a la nube. Inténtalo de nuevo.'
+        );
+      } finally {
+        setUploading(false);
+        if (fileInputRef.current) {
+          fileInputRef.current.value = '';
+        }
+      }
+      return;
+    }
+
+    // Fallback when Supabase is not configured at all
     setUploading(true);
     try {
       const id = `vid-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`;
@@ -112,11 +184,10 @@ export function AdminVideosTab({ videos, onChange }: AdminVideosTabProps) {
       onChange([...videos, nextItem]);
       setNewLabel('');
       setNewPoster(null);
-      if (validation.formatNote) {
-        setFormatNotice(validation.formatNote);
-      } else {
-        setFormatNotice(`Uploaded "${file.name}" (${formatVideoSize(file.size)}). Click Save Changes to keep it.`);
-      }
+      setFormatNotice(
+        validation.formatNote ??
+          `Uploaded "${file.name}" (${formatVideoSize(file.size)}). Click Save Changes to keep it.`
+      );
     } catch (err) {
       setFormError(
         err instanceof Error
@@ -178,9 +249,10 @@ export function AdminVideosTab({ videos, onChange }: AdminVideosTabProps) {
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-xs leading-relaxed text-[#9AA5B1]">
-          Upload MP4, MOV, WebM, M4V, MKV, or other video files straight from your computer, or add
-          a hosted video URL. Reorder or remove videos anytime, then click{' '}
-          <strong className="text-[#CFD6DF]">Save Changes</strong>.
+          Sube videos <strong className="text-[#CFD6DF]">MP4, MOV, WebM</strong> o cualquier formato
+          directamente desde tu computadora — se suben a la nube para que{' '}
+          <strong className="text-[#CFD6DF]">todos los visitantes</strong> los vean en tiempo real
+          en cualquier dispositivo. También puedes pegar un enlace <code className="text-[#CFD6DF]">https://</code>.
         </p>
         <button
           type="button"
@@ -243,6 +315,23 @@ export function AdminVideosTab({ videos, onChange }: AdminVideosTabProps) {
           className="h-10 w-full border border-[#F1F4F7]/15 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
         />
 
+        {mode === 'upload' && isSupabaseConfigured && (needsPass || !staffPassphrase) && (
+          <div className="flex flex-col gap-2 border border-[#E8561A]/35 bg-[#0B0D10] p-3 sm:flex-row sm:items-center">
+            <span className="shrink-0 text-xs text-[#CFD6DF]">Staff DB Passphrase:</span>
+            <input
+              type="password"
+              value={passPrompt}
+              onChange={(e) => {
+                setPassPrompt(e.target.value);
+                if (formError) setFormError('');
+              }}
+              placeholder="Enter passphrase once to upload to cloud"
+              autoComplete="off"
+              className="h-9 flex-1 border border-[#F1F4F7]/18 bg-[#111418] px-3 text-xs text-[#F1F4F7] placeholder:text-[#6C7784] focus:border-[#E8561A] focus:outline-none"
+            />
+          </div>
+        )}
+
         {mode === 'upload' ? (
           <div
             onDragOver={(e) => {
@@ -286,10 +375,16 @@ export function AdminVideosTab({ videos, onChange }: AdminVideosTabProps) {
               <Film className="h-5 w-5" aria-hidden="true" />
             </div>
             <p className="text-sm font-medium text-[#F1F4F7]">
-              {uploading ? 'Saving video...' : 'Upload video from your computer (or drag & drop)'}
+              {uploading
+                ? isSupabaseConfigured
+                  ? 'Uploading video for everyone...'
+                  : 'Saving video...'
+                : 'Upload video from your computer (or drag & drop)'}
             </p>
             <p className="text-[11px] text-[#9AA5B1]">
-              MP4, MOV, WebM, M4V, MKV, AVI, OGV · Max 250 MB · Saved locally in this browser
+              {isSupabaseConfigured
+                ? 'MP4, MOV, WebM, M4V, MKV · Up to 50 MB (Supabase free plan) · Visible to everyone'
+                : 'MP4, MOV, WebM, M4V, MKV, AVI, OGV · Max 250 MB · Saved locally in this browser'}
             </p>
           </div>
         ) : (
@@ -319,6 +414,7 @@ export function AdminVideosTab({ videos, onChange }: AdminVideosTabProps) {
           label="Poster Thumbnail (Optional)"
           value={newPoster}
           aspectClass="aspect-[16/9]"
+          staffPassphrase={passPrompt.trim() || staffPassphrase}
           onChange={setNewPoster}
         />
 
@@ -355,10 +451,18 @@ export function AdminVideosTab({ videos, onChange }: AdminVideosTabProps) {
                     <span className="font-mono text-xs text-[#E8561A]">
                       Video {String(idx + 1).padStart(2, '0')}
                     </span>
-                    <span className="font-mono text-[11px] text-[#9AA5B1]">
+                    <span
+                      className={`font-mono text-[11px] ${
+                        isUploaded ? 'text-[#F2672E]' : 'text-[#9AA5B1]'
+                      }`}
+                    >
                       {isUploaded
-                        ? `Uploaded${video.fileSize ? ` · ${formatVideoSize(video.fileSize)}` : ''}`
-                        : 'URL / Built-in'}
+                        ? `This device only${video.fileSize ? ` · ${formatVideoSize(video.fileSize)}` : ''}`
+                        : isSiteMediaUrl(video.src)
+                          ? `Cloud video · Everyone${video.fileSize ? ` · ${formatVideoSize(video.fileSize)}` : ''}`
+                          : isSupabaseConfigured
+                            ? 'Synced to all visitors'
+                            : 'URL / Built-in'}
                     </span>
                   </div>
                   <div className="flex items-center gap-1.5">

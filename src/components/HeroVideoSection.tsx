@@ -67,6 +67,12 @@ export function HeroVideoSection({
   const resolvedVideo = useResolvedVideoSrc(activeVideo?.src);
 
   useEffect(() => {
+    if (resolvedVideo.missing && hasMultipleVideos) {
+      setActiveIndex((prev) => wrapIndex(prev, 1, videos.length));
+    }
+  }, [resolvedVideo.missing, hasMultipleVideos, videos.length]);
+
+  useEffect(() => {
     setCurrentTime(0);
     setDuration(0);
     const video = videoRef.current;
