@@ -132,3 +132,88 @@ export async function deleteSiteMedia(passphrase: string, objectPath: string): P
     // Best-effort cleanup
   }
 }
+
+export interface DatabaseCleanupReport {
+  deletedExpiredTickets: number;
+  deletedOrphanFiles: number;
+  freedBytes: number;
+  databaseBytes: number;
+  storageBytes: number;
+  storageFileCount: number;
+  siteContentExists: boolean;
+}
+
+/**
+ * Safely prunes ONLY expired temporary tickets and unreferenced orphan files
+ * older than 1 hour in `site-media` via the official Storage API.
+ * Never deletes active site content, factions, photos, or videos.
+ */
+export async function runSafeDatabaseCleanup(passphrase: string): Promise<DatabaseCleanupReport> {
+  if (!supabase) {
+    throw new MediaUploadError('Supabase no está conectado todavía.');
+  }
+
+  const trimmedPass = passphrase.trim();
+  if (!trimmedPass) {
+    throw new MediaUploadError(
+      'Confirma tu contraseña de staff para ejecutar la limpieza segura.',
+      { needsPassphrase: true }
+    );
+  }
+
+  const { data, error } = await supabase.rpc('staff_cleanup_unused_cache', {
+    p_passphrase: trimmedPass,
+  });
+
+  if (error || !data || typeof data !== 'object') {
+    const lower = (error?.message ?? '').toLowerCase();
+    if (lower.includes('could not find the function') || lower.includes('staff_cleanup_unused_cache')) {
+      throw new MediaUploadError(
+        'Primero ejecuta el SQL actualizado de supabase/schema.sql en Supabase → SQL Editor para activar la limpieza segura.'
+      );
+    }
+    throw formatUploadError(error?.message ?? 'No se pudo ejecutar la limpieza.');
+  }
+
+  const payload = data as {
+    deleted_expired_tickets?: number;
+    orphan_paths?: unknown;
+    orphan_bytes?: number;
+    database_bytes?: number;
+    storage_bytes?: number;
+    storage_file_count?: number;
+    site_content_exists?: boolean;
+  };
+
+  const orphanPaths = Array.isArray(payload.orphan_paths)
+    ? payload.orphan_paths.filter((entry): entry is string => typeof entry === 'string' && entry.length > 0)
+    : [];
+
+  let deletedOrphanFiles = 0;
+  if (orphanPaths.length > 0) {
+    for (let i = 0; i < orphanPaths.length; i += 50) {
+      const batch = orphanPaths.slice(i, i + 50);
+      const { data: removed, error: removeError } = await supabase.storage
+        .from('site-media')
+        .remove(batch);
+      if (!removeError && Array.isArray(removed)) {
+        deletedOrphanFiles += removed.length;
+      }
+    }
+    void supabase.rpc('staff_consume_delete_tickets', {
+      p_passphrase: trimmedPass,
+      p_object_paths: orphanPaths,
+    });
+  }
+
+  return {
+    deletedExpiredTickets: Number(payload.deleted_expired_tickets ?? 0),
+    deletedOrphanFiles,
+    freedBytes: deletedOrphanFiles > 0 ? Number(payload.orphan_bytes ?? 0) : 0,
+    databaseBytes: Number(payload.database_bytes ?? 0),
+    storageBytes: Number(payload.storage_bytes ?? 0),
+    storageFileCount: Number(payload.storage_file_count ?? 0),
+    siteContentExists: Boolean(payload.site_content_exists),
+  };
+}
+

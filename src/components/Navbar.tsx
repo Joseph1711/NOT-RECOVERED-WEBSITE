@@ -4,6 +4,7 @@ import { NAV_ITEMS, SITE_CONFIG } from '../data/siteContent';
 import { advanceTapCounter, type TapState } from '../utils/adminAuth';
 import { isConfiguredExternalUrl } from '../utils/catalog';
 import type { SiteLocale, TranslationPack } from '../utils/i18n';
+import { LanguageSelector } from './LanguageSelector';
 
 interface NavbarProps {
   siteTitle: string;
@@ -60,10 +61,6 @@ export function Navbar({
     news: t.news,
     community: t.community,
     'community-hub': t.hub,
-  };
-
-  const toggleLocale = () => {
-    onLocaleChange(locale === 'en' ? 'es' : 'en');
   };
 
   const handleBrandTap = (event?: React.MouseEvent) => {
@@ -141,14 +138,7 @@ export function Navbar({
 
         {/* Zone 3: Language toggle + 1 primary action (desktop) + mobile menu toggle */}
         <div className="flex items-center gap-2.5 shrink-0">
-          <button
-            type="button"
-            onClick={toggleLocale}
-            aria-label={locale === 'en' ? 'Cambiar idioma a Español' : 'Switch language to English'}
-            className="inline-flex h-8 items-center justify-center border border-[#F1F4F7]/18 bg-[#111418]/70 px-2.5 font-mono text-[11px] font-semibold tracking-[0.06em] text-[#CFD6DF] whitespace-nowrap shrink-0 transition-colors hover:border-[#E8561A] hover:text-[#F1F4F7] cursor-pointer"
-          >
-            {locale === 'en' ? 'ES' : 'EN'}
-          </button>
+          <LanguageSelector locale={locale} onChange={onLocaleChange} variant="compact" />
 
           {hasRobloxUrl ? (
             <a

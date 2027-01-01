@@ -1,6 +1,7 @@
 import { Sparkles } from 'lucide-react';
 import { NAV_ITEMS, SITE_CONFIG, SOCIAL_LINKS } from '../data/siteContent';
-import type { SiteLocale, TranslationPack } from '../utils/i18n';
+import { TRANSLATIONS, type SiteLocale, type TranslationPack } from '../utils/i18n';
+import { LanguageSelector } from './LanguageSelector';
 import { SocialBrandIcon } from './SocialBrandIcon';
 
 interface FooterProps {
@@ -74,13 +75,12 @@ export function Footer({
                 <span>{t.newYearButton}</span>
               </button>
 
-              <button
-                type="button"
-                onClick={() => onLocaleChange(locale === 'en' ? 'es' : 'en')}
-                className="inline-flex h-8 items-center justify-center border border-[#F1F4F7]/16 px-2.5 font-mono text-[11px] font-semibold tracking-[0.06em] text-[#CFD6DF] whitespace-nowrap shrink-0 transition-colors hover:border-[#E8561A] hover:text-[#F1F4F7] cursor-pointer"
-              >
-                {locale === 'en' ? 'Español' : 'English'}
-              </button>
+              <LanguageSelector
+                locale={locale}
+                onChange={onLocaleChange}
+                variant="full"
+                openUpward
+              />
             </div>
           </div>
         </div>
@@ -94,7 +94,7 @@ export function Footer({
               const label = social.label;
               const ariaLabel =
                 social.id === 'owner-roblox'
-                  ? `Kyrenor (${locale === 'es' ? 'Fundador' : 'Founder'} · Roblox)`
+                  ? `Kyrenor (${TRANSLATIONS[locale].community.founderRole} · Roblox)`
                   : social.id === 'cm-roblox'
                     ? 'underdogmen (Community Manager · Roblox)'
                     : `${social.label} (${social.handle})`;

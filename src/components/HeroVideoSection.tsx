@@ -53,6 +53,8 @@ export function HeroVideoSection({
   const hasRobloxUrl = isConfiguredExternalUrl(robloxUrl);
   const sectionRef = useRef<HTMLElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const userPausedRef = useRef(false);
+  const isInViewRef = useRef(true);
   const [activeIndex, setActiveIndex] = useState(0);
   const [isPlaying, setIsPlaying] = useState(true);
   const [isMuted, setIsMuted] = useState(true);
@@ -86,11 +88,57 @@ export function HeroVideoSection({
       return;
     }
     video.load();
+    if (userPausedRef.current || !isInViewRef.current || document.hidden) {
+      video.pause();
+      setIsPlaying(false);
+      return;
+    }
     const playPromise = video.play();
     if (playPromise && typeof playPromise.catch === 'function') {
       playPromise.catch(() => setIsPlaying(false));
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeVideo?.id, resolvedVideo.url]);
+
+  // Pause video when scrolled out of view or tab is hidden to avoid wasting bandwidth/egress
+  useEffect(() => {
+    const syncPlaybackWithVisibility = () => {
+      const video = videoRef.current;
+      if (!video) return;
+      const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      if (document.hidden || !isInViewRef.current) {
+        if (!video.paused) {
+          video.pause();
+        }
+        return;
+      }
+      if (!userPausedRef.current && !prefersReduced && video.paused) {
+        void video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
+      }
+    };
+
+    const section = sectionRef.current;
+    const observer =
+      section && typeof IntersectionObserver !== 'undefined'
+        ? new IntersectionObserver(
+            (entries) => {
+              const entry = entries[0];
+              isInViewRef.current = Boolean(entry?.isIntersecting);
+              syncPlaybackWithVisibility();
+            },
+            { threshold: 0.05 }
+          )
+        : null;
+
+    if (observer && section) {
+      observer.observe(section);
+    }
+    document.addEventListener('visibilitychange', syncPlaybackWithVisibility);
+
+    return () => {
+      observer?.disconnect();
+      document.removeEventListener('visibilitychange', syncPlaybackWithVisibility);
+    };
   }, [activeVideo?.id, resolvedVideo.url]);
 
   useEffect(() => {
@@ -124,8 +172,10 @@ export function HeroVideoSection({
     const video = videoRef.current;
     if (!video) return;
     if (video.paused) {
+      userPausedRef.current = false;
       void video.play().then(() => setIsPlaying(true)).catch(() => setIsPlaying(false));
     } else {
+      userPausedRef.current = true;
       video.pause();
       setIsPlaying(false);
     }
@@ -211,7 +261,7 @@ export function HeroVideoSection({
             loop={!hasMultipleVideos}
             muted={isMuted}
             playsInline
-            preload="auto"
+            preload="metadata"
             poster={activeVideo.posterSrc || SITE_CONFIG.heroVideo.posterSrc}
             onLoadedMetadata={(e) => {
               e.currentTarget.volume = volume;
@@ -222,7 +272,7 @@ export function HeroVideoSection({
             onPlay={() => setIsPlaying(true)}
             onPause={() => setIsPlaying(false)}
             onEnded={() => {
-              if (hasMultipleVideos) {
+              if (hasMultipleVideos && isInViewRef.current && !document.hidden) {
                 handleStepVideo(1);
               }
             }}

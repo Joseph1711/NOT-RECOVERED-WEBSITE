@@ -21,6 +21,12 @@ import {
 import { verifyAdminPassphrase } from '../utils/adminAuth';
 import type { EditableContentState } from '../utils/contentStore';
 import { isSupabaseConfigured } from '../lib/supabase';
+import {
+  MediaUploadError,
+  runSafeDatabaseCleanup,
+  type DatabaseCleanupReport,
+} from '../lib/mediaStorageApi';
+import { formatFileSize } from '../utils/imageUpload';
 import { AdminImageUploader } from './AdminImageUploader';
 import { AdminFactionsTab } from './AdminFactionsTab';
 import { AdminVideosTab } from './AdminVideosTab';
@@ -74,6 +80,9 @@ export function AdminPanel({
   const [needsCloudPass, setNeedsCloudPass] = useState(false);
   const [cloudPassInput, setCloudPassInput] = useState('');
   const [showCloudPass, setShowCloudPass] = useState(false);
+  const [cleaningDb, setCleaningDb] = useState(false);
+  const [cleanupReport, setCleanupReport] = useState<DatabaseCleanupReport | null>(null);
+  const [cleanupError, setCleanupError] = useState('');
   const bodyRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -206,6 +215,36 @@ export function AdminPanel({
       }
     } finally {
       setResetting(false);
+    }
+  };
+
+  const handleRunCleanup = async () => {
+    const activePass = (cloudPassInput.trim() || sessionPassphrase).trim();
+    if (isSupabaseConfigured && !activePass) {
+      setNeedsCloudPass(true);
+      setCleanupError('Confirma tu contraseña de staff para limpiar la caché y archivos huérfanos.');
+      return;
+    }
+    setCleaningDb(true);
+    setCleanupError('');
+    setCleanupReport(null);
+    try {
+      const report = await runSafeDatabaseCleanup(activePass);
+      setCleanupReport(report);
+      if (activePass) {
+        setSessionPassphrase(activePass);
+        setCloudPassInput('');
+        setNeedsCloudPass(false);
+      }
+    } catch (err) {
+      if (err instanceof MediaUploadError && err.needsPassphrase) {
+        setNeedsCloudPass(true);
+      }
+      setCleanupError(
+        err instanceof Error ? err.message : 'No se pudo ejecutar la limpieza segura.'
+      );
+    } finally {
+      setCleaningDb(false);
     }
   };
 
@@ -605,6 +644,58 @@ export function AdminPanel({
                   className="h-10 w-full border border-[#F1F4F7]/15 bg-[#0B0D10] px-3 text-sm text-[#F1F4F7] focus:border-[#E8561A] focus:outline-none"
                 />
               </div>
+
+              {isSupabaseConfigured && (
+                <div className="sm:col-span-2 mt-2 border border-[#F1F4F7]/12 bg-[#0E1115] p-4">
+                  <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                      <p className="text-xs font-semibold text-[#F1F4F7]">
+                        Database &amp; Storage Cache Cleanup
+                      </p>
+                      <p className="mt-1 text-xs leading-relaxed text-[#9AA5B1]">
+                        Removes only expired temporary upload tickets and unreferenced media files older than 1 hour. Never deletes live content, factions, photos, or videos.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => void handleRunCleanup()}
+                      disabled={cleaningDb}
+                      className="inline-flex h-9 shrink-0 items-center justify-center border border-[#F1F4F7]/22 bg-[#161A20] px-4 text-xs font-semibold text-[#F1F4F7] whitespace-nowrap transition-colors hover:border-[#E8561A] hover:text-[#E8561A] disabled:opacity-60 cursor-pointer"
+                    >
+                      {cleaningDb ? 'Cleaning...' : 'Clean Unused Cache'}
+                    </button>
+                  </div>
+
+                  {cleanupError && (
+                    <p className="mt-3 text-xs text-[#F2672E]" role="alert">
+                      {cleanupError}
+                    </p>
+                  )}
+
+                  {cleanupReport && (
+                    <div className="mt-3 grid grid-cols-2 gap-2 border-t border-[#F1F4F7]/10 pt-3 font-mono text-[11px] text-[#CFD6DF] sm:grid-cols-4">
+                      <div>
+                        <span className="block text-[#6C7784]">DB Size</span>
+                        <span>{formatFileSize(cleanupReport.databaseBytes)}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[#6C7784]">Storage ({cleanupReport.storageFileCount} files)</span>
+                        <span>{formatFileSize(cleanupReport.storageBytes)}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[#6C7784]">Tickets Cleared</span>
+                        <span>{cleanupReport.deletedExpiredTickets}</span>
+                      </div>
+                      <div>
+                        <span className="block text-[#6C7784]">Orphans Freed</span>
+                        <span>
+                          {cleanupReport.deletedOrphanFiles} ({formatFileSize(cleanupReport.freedBytes)})
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
             </div>
           )}
 

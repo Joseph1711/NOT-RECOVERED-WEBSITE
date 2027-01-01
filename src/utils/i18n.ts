@@ -1,18 +1,70 @@
-export type SiteLocale = 'en' | 'es';
+import { EUROPEAN_TRANSLATIONS } from './localesEurope';
+import { ASIAN_TRANSLATIONS } from './localesAsia';
+
+export const SITE_LOCALES = [
+  { code: 'en', label: 'EN', nativeName: 'English' },
+  { code: 'es', label: 'ES', nativeName: 'Español' },
+  { code: 'pl', label: 'PL', nativeName: 'Polski' },
+  { code: 'pt', label: 'PT', nativeName: 'Português' },
+  { code: 'fr', label: 'FR', nativeName: 'Français' },
+  { code: 'de', label: 'DE', nativeName: 'Deutsch' },
+  { code: 'it', label: 'IT', nativeName: 'Italiano' },
+  { code: 'ru', label: 'RU', nativeName: 'Русский' },
+  { code: 'uk', label: 'UK', nativeName: 'Українська' },
+  { code: 'nl', label: 'NL', nativeName: 'Nederlands' },
+  { code: 'tr', label: 'TR', nativeName: 'Türkçe' },
+  { code: 'cs', label: 'CS', nativeName: 'Čeština' },
+  { code: 'sv', label: 'SV', nativeName: 'Svenska' },
+  { code: 'ja', label: 'JA', nativeName: '日本語' },
+  { code: 'ko', label: 'KO', nativeName: '한국어' },
+  { code: 'zh', label: 'ZH', nativeName: '中文' },
+] as const;
+
+export type SiteLocale = (typeof SITE_LOCALES)[number]['code'];
+
+const VALID_LOCALE_CODES = new Set<string>(SITE_LOCALES.map((entry) => entry.code));
 
 export const LOCALE_STORAGE_KEY = 'not-recovered-locale';
 
 export const COMMUNITY_LANGUAGES = [
   'English',
   'Español',
+  'Polski',
   'Português',
   'Français',
   'Deutsch',
   'Italiano',
   'Русский',
+  'Українська',
+  'Nederlands',
+  'Türkçe',
+  'Čeština',
+  'Slovenčina',
+  'Magyar',
+  'Română',
+  'Български',
+  'Hrvatski',
+  'Srpski',
+  'Ελληνικά',
+  'Svenska',
+  'Norsk',
+  'Dansk',
+  'Suomi',
+  'Lietuvių',
+  'Latviešu',
+  'Eesti',
   '日本語',
   '한국어',
   '中文',
+  'Bahasa Indonesia',
+  'Bahasa Melayu',
+  'Tiếng Việt',
+  'ไทย',
+  'Filipino / Tagalog',
+  'हिन्दी',
+  'العربية',
+  'עברית',
+  'فارسی',
   'Multilingual',
   'Other',
 ] as const;
@@ -25,14 +77,17 @@ export function detectInitialLocale(): SiteLocale {
   }
   try {
     const saved = window.localStorage.getItem(LOCALE_STORAGE_KEY);
-    if (saved === 'en' || saved === 'es') {
-      return saved;
+    if (saved && VALID_LOCALE_CODES.has(saved)) {
+      return saved as SiteLocale;
     }
   } catch {
     // Ignore storage errors
   }
-  if (typeof navigator !== 'undefined' && navigator.language.toLowerCase().startsWith('es')) {
-    return 'es';
+  if (typeof navigator !== 'undefined' && navigator.language) {
+    const prefix = navigator.language.toLowerCase().split('-')[0];
+    if (VALID_LOCALE_CODES.has(prefix)) {
+      return prefix as SiteLocale;
+    }
   }
   return 'en';
 }
@@ -450,9 +505,11 @@ export const TRANSLATIONS = {
       linkUnavailable: 'El enlace oficial de {title} aún no está disponible.',
     },
   },
+  ...EUROPEAN_TRANSLATIONS,
+  ...ASIAN_TRANSLATIONS,
 } as const;
 
-export type TranslationPack = (typeof TRANSLATIONS)['en'] | (typeof TRANSLATIONS)['es'];
+export type TranslationPack = (typeof TRANSLATIONS)[SiteLocale];
 
 export function formatText(template: string, values: Record<string, string | number>): string {
   return Object.entries(values).reduce(

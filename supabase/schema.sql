@@ -28,7 +28,14 @@ create table if not exists public.communities (
     category in ('Roleplay', 'Casual', 'Content', 'Other')
   ),
   language text not null default 'English' check (
-    language in ('English', 'Español', 'Português', 'Français', 'Deutsch', 'Italiano', 'Русский', '日本語', '한국어', '中文', 'Multilingual', 'Other')
+    language in (
+      'English', 'Español', 'Polski', 'Português', 'Français', 'Deutsch', 'Italiano',
+      'Русский', 'Українська', 'Nederlands', 'Türkçe', 'Čeština', 'Slovenčina', 'Magyar',
+      'Română', 'Български', 'Hrvatski', 'Srpski', 'Ελληνικά', 'Svenska', 'Norsk',
+      'Dansk', 'Suomi', 'Lietuvių', 'Latviešu', 'Eesti', '日本語', '한국어', '中文',
+      'Bahasa Indonesia', 'Bahasa Melayu', 'Tiếng Việt', 'ไทย', 'Filipino / Tagalog',
+      'हिन्दी', 'العربية', 'עברית', 'فارسی', 'Multilingual', 'Other'
+    )
   ),
   logo_data_url text check (
     logo_data_url is null
@@ -64,7 +71,14 @@ alter table public.communities add constraint communities_name_check check (char
 alter table public.communities add constraint communities_description_check check (char_length(description) <= 500);
 alter table public.communities add constraint communities_owner_name_check check (char_length(owner_name) <= 60);
 alter table public.communities add constraint communities_language_check check (
-  language in ('English', 'Español', 'Português', 'Français', 'Deutsch', 'Italiano', 'Русский', '日本語', '한국어', '中文', 'Multilingual', 'Other')
+  language in (
+    'English', 'Español', 'Polski', 'Português', 'Français', 'Deutsch', 'Italiano',
+    'Русский', 'Українська', 'Nederlands', 'Türkçe', 'Čeština', 'Slovenčina', 'Magyar',
+    'Română', 'Български', 'Hrvatski', 'Srpski', 'Ελληνικά', 'Svenska', 'Norsk',
+    'Dansk', 'Suomi', 'Lietuvių', 'Latviešu', 'Eesti', '日本語', '한국어', '中文',
+    'Bahasa Indonesia', 'Bahasa Melayu', 'Tiếng Việt', 'ไทย', 'Filipino / Tagalog',
+    'हिन्दी', 'العربية', 'עברית', 'فارسی', 'Multilingual', 'Other'
+  )
 );
 update public.communities set category = 'Other' where category not in ('Roleplay', 'Casual', 'Content', 'Other');
 alter table public.communities drop constraint if exists communities_category_check;
@@ -334,6 +348,8 @@ begin
         updated_at = now()
   returning updated_at into v_updated_at;
 
+  delete from public.upload_tickets where expires_at <= now();
+
   return v_updated_at;
 end;
 $$;
@@ -516,4 +532,167 @@ create policy "site_media_ticketed_insert" on storage.objects
     and public.has_valid_upload_ticket(name)
   );
 
+-- =====================================================================
+-- 6. Safe Zero-Data-Loss Cache & Orphan Media Cleanup
+--    Removes ONLY expired upload/delete tickets and unreferenced files
+--    older than 1 hour in `site-media` (never deletes active content,
+--    approved factions, gallery photos, equipment, news, or live videos).
+-- =====================================================================
 
+create table if not exists public.media_delete_tickets (
+  object_path text primary key,
+  expires_at timestamptz not null
+);
+
+alter table public.media_delete_tickets enable row level security;
+revoke all on table public.media_delete_tickets from public, anon, authenticated;
+
+create or replace function public.has_valid_delete_ticket(p_object_path text)
+returns boolean
+language sql
+stable
+security definer
+set search_path = public
+as $$
+  select exists (
+    select 1
+    from public.media_delete_tickets
+    where object_path = p_object_path
+      and expires_at > now()
+  );
+$$;
+
+revoke all on function public.has_valid_delete_ticket(text) from public;
+grant execute on function public.has_valid_delete_ticket(text) to anon, authenticated;
+
+drop policy if exists "site_media_ticketed_delete" on storage.objects;
+create policy "site_media_ticketed_delete" on storage.objects
+  for delete to anon, authenticated
+  using (
+    bucket_id = 'site-media'
+    and public.has_valid_delete_ticket(name)
+  );
+
+create or replace function public.staff_cleanup_unused_cache(
+  p_passphrase text
+)
+returns jsonb
+language plpgsql
+security definer
+set search_path = public, storage, extensions
+as $$
+declare
+  v_deleted_upload_tickets integer := 0;
+  v_deleted_delete_tickets integer := 0;
+  v_payload_text text := '';
+  v_logos_text text := '';
+  v_site_content_exists boolean := false;
+  v_database_bytes bigint := 0;
+  v_storage_bytes bigint := 0;
+  v_storage_file_count integer := 0;
+  v_orphan_paths text[] := '{}'::text[];
+  v_orphan_bytes bigint := 0;
+begin
+  if not public.verify_staff_passphrase(p_passphrase) then
+    raise exception 'Invalid staff passphrase.';
+  end if;
+
+  -- 1. Remove expired temporary tickets (zero user data affected)
+  delete from public.upload_tickets where expires_at <= now();
+  get diagnostics v_deleted_upload_tickets = row_count;
+
+  delete from public.media_delete_tickets where expires_at <= now();
+  get diagnostics v_deleted_delete_tickets = row_count;
+
+  -- 2. Snapshot live references so no active media is ever touched
+  select true, coalesce(payload::text, '')
+    into v_site_content_exists, v_payload_text
+  from public.site_content
+  where id = 1;
+
+  select coalesce(string_agg(coalesce(logo_data_url, ''), ' '), '')
+    into v_logos_text
+  from public.communities;
+
+  -- 3. Measure real DB & Storage sizes
+  select pg_database_size(current_database()) into v_database_bytes;
+
+  select
+    count(*)::integer,
+    coalesce(sum(
+      case
+        when (metadata->>'size') ~ '^[0-9]+$' then (metadata->>'size')::bigint
+        else 0
+      end
+    ), 0)
+    into v_storage_file_count, v_storage_bytes
+  from storage.objects
+  where bucket_id = 'site-media';
+
+  -- 4. Detect strictly unreferenced files older than 1 hour and mint
+  --    5-minute delete tickets so the app deletes them via Storage API.
+  if v_site_content_exists and v_payload_text <> '' then
+    select
+      coalesce(array_agg(o.name), '{}'::text[]),
+      coalesce(sum(
+        case
+          when (o.metadata->>'size') ~ '^[0-9]+$' then (o.metadata->>'size')::bigint
+          else 0
+        end
+      ), 0)
+      into v_orphan_paths, v_orphan_bytes
+    from storage.objects o
+    where o.bucket_id = 'site-media'
+      and o.name ~ '^(videos|images)/[a-f0-9]{32}\.[a-z0-9]{2,4}$'
+      and o.created_at < now() - interval '1 hour'
+      and position(o.name in v_payload_text) = 0
+      and position(o.name in v_logos_text) = 0;
+
+    if coalesce(array_length(v_orphan_paths, 1), 0) > 0 then
+      insert into public.media_delete_tickets (object_path, expires_at)
+      select unnest(v_orphan_paths), now() + interval '5 minutes'
+      on conflict (object_path) do update
+        set expires_at = excluded.expires_at;
+    end if;
+  end if;
+
+  return jsonb_build_object(
+    'deleted_expired_tickets', v_deleted_upload_tickets + v_deleted_delete_tickets,
+    'orphan_paths', to_jsonb(v_orphan_paths),
+    'orphan_bytes', v_orphan_bytes,
+    'database_bytes', v_database_bytes,
+    'storage_bytes', v_storage_bytes,
+    'storage_file_count', v_storage_file_count,
+    'site_content_exists', v_site_content_exists,
+    'cleaned_at', now()
+  );
+end;
+$$;
+
+create or replace function public.staff_consume_delete_tickets(
+  p_passphrase text,
+  p_object_paths text[]
+)
+returns void
+language plpgsql
+security definer
+set search_path = public, extensions
+as $$
+begin
+  if not public.verify_staff_passphrase(p_passphrase) then
+    raise exception 'Invalid staff passphrase.';
+  end if;
+
+  if coalesce(array_length(p_object_paths, 1), 0) > 0 then
+    delete from public.media_delete_tickets
+    where object_path = any(p_object_paths);
+  end if;
+end;
+$$;
+
+grant execute on function public.staff_cleanup_unused_cache(text) to anon, authenticated;
+grant execute on function public.staff_consume_delete_tickets(text, text[]) to anon, authenticated;
+
+-- Optional manual PostgreSQL vacuum (must be run alone in SQL Editor, not inside a function):
+--   VACUUM ANALYZE public.site_content, public.communities, public.ownership_requests, public.upload_tickets;
+--   select pg_size_pretty(pg_database_size(current_database())) as db_size;

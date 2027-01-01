@@ -451,8 +451,8 @@ export default function App() {
       <main>
         <HeroVideoSection
           siteTitle={content.siteTitle}
-          subtitle={locale === 'es' ? t.hero.subtitle : content.subtitle}
-          tagline={locale === 'es' ? t.hero.tagline : content.tagline}
+          subtitle={locale === 'en' ? content.subtitle : t.hero.subtitle}
+          tagline={locale === 'en' ? content.tagline : t.hero.tagline}
           robloxUrl={content.robloxUrl || null}
           videos={content.heroVideos}
           onPlayClick={handlePlayClick}
@@ -462,7 +462,7 @@ export default function App() {
         <DeerCrossingHorizon
           discovered={discoveredEggs.includes('stag')}
           onDiscover={handleDiscoverEgg}
-          locale={locale}
+          locale={locale === 'es' ? 'es' : 'en'}
         />
         <AboutSection t={t.about} />
         <EquipmentSection
@@ -473,7 +473,7 @@ export default function App() {
         <DistantDistressHorizon
           discovered={discoveredEggs.includes('flare')}
           onDiscover={handleDiscoverEgg}
-          locale={locale}
+          locale={locale === 'es' ? 'es' : 'en'}
         />
         <NewsSection entries={content.news} onSelectNews={setSelectedNews} t={t.news} />
         <CommunitySection
@@ -501,7 +501,7 @@ export default function App() {
         <RidgeBeaconHorizon
           discovered={discoveredEggs.includes('beacon')}
           onDiscover={handleDiscoverEgg}
-          locale={locale}
+          locale={locale === 'es' ? 'es' : 'en'}
         />
       </main>
 
@@ -641,7 +641,7 @@ export default function App() {
         message={toastMessage}
         foundCount={discoveredEggs.length}
         totalCount={3}
-        locale={locale}
+        locale={locale === 'es' ? 'es' : 'en'}
       />
 
       {/* Secret Staff Admin Panel (3 rapid taps on logo/title, or Ctrl+Alt+A / Cmd+Option+A / Ctrl+Shift+.) */}
